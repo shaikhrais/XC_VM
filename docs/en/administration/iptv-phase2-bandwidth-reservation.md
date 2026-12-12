@@ -12,7 +12,7 @@ php tools/iptv_capacity/test_bandwidth_reservation.php
 python3 -m unittest discover -s tools/iptv_capacity -v
 ```
 
-GitHub Actions: **IPTV Phase 2 - bandwidth reservation dry-run tests**. The standalone PHP test includes 26 checks, including 500 reservations across 3+1+1 Gbps links and rejecting a 501st 8 Mbps viewer with 20% headroom.
+GitHub Actions: **[IPTV Phase 2 - bandwidth reservation dry-run tests, run 48918481068](https://github.com/shaikhrais/XC_VM/actions/runs/48918481068)** — PASSED. PHP 8.3.6 syntax checks, all 26 PHP checks and 17 Phase 1 Python regression tests succeeded. The standalone PHP test includes 26 checks, including 500 reservations across 3+1+1 Gbps links and rejecting a 501st 8 Mbps viewer with 20% headroom.
 
 ## Remaining integration gate
 

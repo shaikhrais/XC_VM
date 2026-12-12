@@ -18,7 +18,7 @@ See `docs/en/administration/iptv-staging-live-testing.md` for the live-test gate
 
 ## Phase 2 — network controls
 
-- [x] Implement isolated PHP bandwidth-reservation dry-run model (CI test required; live integration remains gated).
+- [x] Implement isolated PHP bandwidth-reservation dry-run model (26 PHP checks and 17 regression tests passed in CI; live integration remains gated).
 
 - [ ] Integrate bandwidth reservations with existing routing, cluster admission and connection tracking; prevent double counting and release on disconnect or expiry.
 - [ ] Automatic stream placement using existing Placement Advice, initially dry-run; respect authorization and source limits.
