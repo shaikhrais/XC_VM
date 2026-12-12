@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Bounded local media test using the official XC_VM Fanout test source.
+
+Requires an independently verified upstream binary and matching source checkout.
+Creates three private Unix-socket listeners plus an upstream loopback test source.
+No public listener, real customer, third-party media, or XC_VM license bypass.
+"""
+import argparse
+import asyncio
+import json
+import subprocess
+import socket
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+
+def curl(socket, path, *args):
+    return subprocess.check_output(["curl", "-fsS", "--max-time", "8", "--unix-socket",
+                                    str(socket), *args, "http://localhost" + path], stderr=subprocess.DEVNULL)
+
+
+def wait_for(check, timeout=30):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            return check()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            time.sleep(.2)
+    raise RuntimeError("local service did not become ready")
+
+
+async def viewer(socket, seconds, capture=False):
+    reader, writer = await asyncio.open_unix_connection(str(socket))
+    sid = uuid.uuid4().hex
+    payload = 0
+    sample = bytearray()
+    try:
+        writer.write(f"GET /live/high?prebuffer=0&c={sid} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n".encode())
+        await writer.drain()
+        headers = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), 10)
+        if not headers.startswith(b"HTTP/1.1 200"):
+            raise RuntimeError("viewer did not receive HTTP 200")
+        chunked = b"transfer-encoding: chunked" in headers.lower()
+        start = time.monotonic()
+        async with asyncio.timeout(seconds):
+            while True:
+                if chunked:
+                    size = int((await reader.readline()).split(b";", 1)[0].strip(), 16)
+                    if not size:
+                        break
+                    # Bound each chunk to keep the test's memory predictable.
+                    if size > 16 * 1024 * 1024:
+                        raise RuntimeError("unexpectedly large media chunk")
+                    data = await reader.readexactly(size)
+                    await reader.readexactly(2)
+                else:
+                    data = await reader.read(65536)
+                    if not data:
+                        break
+                payload += len(data)
+                if capture and len(sample) < 12 * 1024 * 1024:
+                    sample.extend(data)
+        raise RuntimeError("viewer ended before the capture window")
+    except TimeoutError:
+        if not payload:
+            raise RuntimeError("no media received")
+        return payload, bytes(sample), time.monotonic() - start
+    finally:
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+async def run_load(nodes, count, duration, temp):
+    # Independent node instances; 60/20/20 manual placement matches the example.
+    alloc = [count * 3 // 5, count // 5]
+    alloc.append(count - sum(alloc))
+    tasks = [asyncio.create_task(viewer(node / "http.sock", duration, capture=(i == 0 and j == 0)))
+             for i, (node, n) in enumerate(zip(nodes, alloc)) for j in range(n)]
+    start = time.monotonic()
+    try:
+        await asyncio.sleep(min(2.0, duration / 2))
+        connections = []
+        for node in nodes:
+            try:
+                data = json.loads(await asyncio.to_thread(curl, node / "ctl.sock", "/connections"))
+                connections.append(len(data) if isinstance(data, list) else data)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                connections.append(None)
+        values = await asyncio.gather(*tasks, return_exceptions=True)
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    good = [v for v in values if not isinstance(v, BaseException)]
+    sample = next((v[1] for v in good if v[1]), b"")
+    decode_ok = False
+    if sample:
+        capture = temp / f"capture-{count}.ts"
+        capture.write_bytes(sample)
+        frames = subprocess.run(["ffmpeg", "-v", "error", "-i", str(capture), "-map", "0:v:0",
+                                 "-vf", "fps=2", "-f", "framemd5", "-"],
+                                capture_output=True, text=True, timeout=30)
+        hashes = {line.split(",")[-1].strip() for line in frames.stdout.splitlines()
+                  if line and not line.startswith("#")}
+        decode_ok = frames.returncode == 0 and len(hashes) >= 2
+    total_bytes = sum(v[0] for v in good)
+    rates = [round(v[0] * 8 / max(v[2], .001) / 1000000, 3) for v in good]
+    return {"requested": count, "allocations": alloc, "successful": len(good),
+            "failed": count - len(good), "sample_decodes_and_moves": decode_ok,
+            "payload_bytes": total_bytes, "aggregate_client_mbps": round(sum(rates), 2),
+            "min_client_mbps": min(rates, default=0), "observed_connections": connections,
+            "errors": [str(v) for v in values if isinstance(v, BaseException)][:5],
+            "elapsed_seconds": round(time.monotonic() - start, 2),
+            "pass": len(good) == count and decode_ok and connections == alloc}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--fanout-binary", required=True, type=Path)
+    p.add_argument("--upstream-checkout", required=True, type=Path)
+    p.add_argument("--counts", nargs="+", type=int, default=[100, 300, 500])
+    p.add_argument("--seconds", type=float, default=6)
+    p.add_argument("--output", type=Path, required=True)
+    a = p.parse_args()
+    if not 3 <= a.seconds <= 30 or any(n < 1 or n > 500 for n in a.counts):
+        p.error("use 3–30 seconds and 1–500 local clients per test")
+    processes = []
+    results = []
+    failure = None
+    with tempfile.TemporaryDirectory(prefix="xcf-") as directory:
+        temp = Path(directory)
+        try:
+            # Explicitly report restricted Unix sockets before launching anything.
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+                probe.bind(str(temp / "preflight.sock"))
+            origin = temp / "origin"
+            origin.mkdir()
+            with (temp / "origin.log").open("wb") as log:
+                proc = subprocess.Popen(["python3", str(a.upstream_checkout.resolve() / "test/bench.py"),
+                                         "sources", "serve", "--out", str(origin), "--port", "0"],
+                                        stdout=log, stderr=log)
+            processes.append(proc)
+            address = wait_for(lambda: json.loads((origin / "address.json").read_text()))
+            nodes = []
+            for label in ("hamilton", "toronto", "cloud"):
+                node = temp / label
+                node.mkdir()
+                (node / "config.json").write_text(json.dumps({"hls_target_sec": 2, "hls_window": 4,
+                                                            "grace_sec": 10, "source_backend": "auto"}))
+                with (node / "daemon.log").open("wb") as log:
+                    proc = subprocess.Popen([str(a.fanout_binary.resolve()), "-sock", str(node / "http.sock"),
+                                             "-ctl", str(node / "ctl.sock"), "-ingestdir", str(node / "ingest"),
+                                             "-config", str(node / "config.json")], stdout=log, stderr=log)
+                processes.append(proc)
+                wait_for(lambda: curl(node / "http.sock", "/healthz"))
+                curl(node / "ctl.sock", "/streams/high", "-X", "PUT", "-H", "Content-Type: application/json",
+                     "--data", json.dumps({"urls": [f"http://127.0.0.1:{address['port']}/ts/high"]}))
+                wait_for(lambda: curl(node / "ctl.sock", "/probe/high?wait=5000"), timeout=35)
+                nodes.append(node)
+            for count in a.counts:
+                result = asyncio.run(run_load(nodes, count, a.seconds, temp))
+                results.append(result)
+                print(json.dumps(result), flush=True)
+        except Exception as exc:
+            failure = f"{type(exc).__name__}: {exc}"
+            print(f"BLOCKED/FAILED: {failure}", flush=True)
+            for log in temp.rglob("*.log"):
+                print(f"{log.name}: {log.read_text(errors='replace')[-1500:]}", flush=True)
+        finally:
+            for proc in reversed(processes):
+                proc.terminate()
+            for proc in reversed(processes):
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+            a.output.write_text(json.dumps({"scope": "local standalone fanout, not full XC_VM cluster",
+                                            "duration_per_client_seconds": a.seconds,
+                                            "setup_error": failure, "results": results}, indent=2) + "\n")
+    return 0 if failure is None and len(results) == len(a.counts) and all(r["pass"] for r in results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
