@@ -8,6 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 [[ -f /etc/os-release ]] || exit 1
 . /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || { echo 'Ubuntu 24.04 required.' >&2; exit 1; }
+[[ $# -le 1 ]] || { echo "Only one optional argument is supported." >&2; exit 1; }
 if [[ ${1:-} == --prepare ]]; then
   sudo apt-get update
   sudo apt-get install -y git python3 php8.3-cli php8.3-sqlite3 php8.3-redis php8.3-mbstring php8.3-xml redis-server redis-tools ffmpeg
