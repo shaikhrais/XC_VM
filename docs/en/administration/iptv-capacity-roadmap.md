@@ -18,16 +18,21 @@ See `docs/en/administration/iptv-staging-live-testing.md` for the live-test gate
 
 ## Phase 2 — network controls
 
-- [x] Prepare isolated Redis, placement, recovery and channel-rights components, plus live media process-loss test; dedicated CI validation required.
+- [x] Prepare isolated Redis, placement, recovery and channel-rights components, plus live media process-loss test; dedicated CI run 48919126788 passed.
 
 - [x] Implement isolated PHP bandwidth-reservation dry-run model (26 PHP checks and 17 regression tests passed in CI; live integration remains gated).
 
+- [x] Validate Redis atomic bandwidth reservations (600 concurrent attempts, 500 accepted; 50 duplicate retries collapse to one).
 - [ ] Integrate bandwidth reservations with existing routing, cluster admission and connection tracking; prevent double counting and release on disconnect or expiry.
+- [x] Advisory ingress/egress-aware stream placement, PHP tests passed.
 - [ ] Automatic stream placement using existing Placement Advice, initially dry-run; respect authorization and source limits.
 - [ ] Overload prevention, configurable thresholds, and health-based placement.
-- [ ] Reconnection and node-failure tests, including capacity shortfalls and recovery.
+- [x] Standalone live fanout process-loss and explicit reconnect: 120/120 affected viewers reconnected and 80 remained uninterrupted.
+- [ ] Full cluster reconnection and node-failure tests, including capacity shortfalls and recovery.
+- [x] MAIN recovery readiness decision (advisory; no promotion), tests passed.
 - [ ] Central server redundancy and validated backup restore.
-- [ ] Channel authorization/redistribution entitlement checks.
+- [x] Isolated channel redistribution rights eligibility policy, tests passed.
+- [ ] Integrate channel authorization/redistribution entitlement checks.
 
 Gate: unit tests, integration tests with controlled media, and rollback demonstration. Preserve existing player compatibility and licensing.
 

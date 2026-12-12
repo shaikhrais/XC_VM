@@ -1,0 +1,102 @@
+{
+  "run_id": 48919126788,
+  "commit": "0ce32340a96a8abdd101cede01adc7f151f31235",
+  "redis_job_id": 150453562686,
+  "media_job_id": 150453562926,
+  "conclusion": "success",
+  "php_budget_checks": 26,
+  "php_operations_checks": 23,
+  "python_tests": 22,
+  "php_redis_adapter": "pass",
+  "redis_concurrent_requests": 600,
+  "redis_accepted": 500,
+  "redis_rejected": 100,
+  "live": [
+    {
+      "requested": 100,
+      "allocations": [
+        60,
+        20,
+        20
+      ],
+      "successful": 100,
+      "failed": 0,
+      "sample_decodes_and_moves": true,
+      "payload_bytes": 730474000,
+      "aggregate_client_mbps": 730.22,
+      "min_client_mbps": 6.873,
+      "observed_connections": [
+        60,
+        20,
+        20
+      ],
+      "errors": [],
+      "elapsed_seconds": 8.37,
+      "pass": true
+    },
+    {
+      "requested": 300,
+      "allocations": [
+        180,
+        60,
+        60
+      ],
+      "successful": 300,
+      "failed": 0,
+      "sample_decodes_and_moves": true,
+      "payload_bytes": 2151321600,
+      "aggregate_client_mbps": 2150.78,
+      "min_client_mbps": 7.166,
+      "observed_connections": [
+        180,
+        60,
+        60
+      ],
+      "errors": [],
+      "elapsed_seconds": 8.33,
+      "pass": true
+    },
+    {
+      "requested": 500,
+      "allocations": [
+        300,
+        100,
+        100
+      ],
+      "successful": 500,
+      "failed": 0,
+      "sample_decodes_and_moves": true,
+      "payload_bytes": 3677030336,
+      "aggregate_client_mbps": 3675.41,
+      "min_client_mbps": 7.318,
+      "observed_connections": [
+        300,
+        100,
+        100
+      ],
+      "errors": [],
+      "elapsed_seconds": 8.36,
+      "pass": true
+    },
+    {
+      "failover": {
+        "baseline_connections": [
+          120,
+          40,
+          40
+        ],
+        "failed_node": "hamilton",
+        "disconnected": 120,
+        "reconnected": 120,
+        "survivors_uninterrupted": 80,
+        "surviving_connections": [
+          100,
+          100
+        ],
+        "sample_decodes_and_moves": true,
+        "pass": true
+      }
+    }
+  ],
+  "scope": "isolated local/CI Redis and official fanout tests, not full XC_VM cluster or WAN benchmark; manual reconnect allocation; central recovery and rights checks advisory only"
+}

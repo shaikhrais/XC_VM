@@ -26,3 +26,13 @@ IPTV_TEST_REDIS_PORT=16379 php tools/iptv_capacity/test_redis_adapter.php
 The Redis ledger intentionally scans the test namespace hash; test workloads are bounded. A production implementation needs capacity-counter reconciliation, sorted expirations, snapshot freshness ownership, Redis HA, concurrency and outage testing at scale, and an explicit rollout flag. No module may bypass native authorization, stream source permissions or vendor activation. Automatic redistribution here means advisory placement plus explicit client reconnection in the test environment, not seamless live migration.
 
 Full activated XC_VM MAIN/LB integration remains deferred under the operator's local/CI-only instruction. Central-server redundancy is only a readiness policy; actual replica/fencing/restore testing requires real infrastructure.
+
+## Verified CI results
+
+[GitHub Actions run 48919126788](https://github.com/shaikhrais/XC_VM/actions/runs/48919126788): both jobs PASSED.
+
+- Real Redis concurrency: 500 of 600 parallel reservations accepted, exactly 300/100/100 by node; 50 concurrent identical retry requests produced one reservation.
+- All 22 Python tests (17 prior regressions, 5 Redis tests), 26 PHP bandwidth checks, 23 PHP operations checks and real PHP Redis adapter test passed.
+- Official fanout: 100/100, 300/300 and 500/500 media clients succeeded. Maximum aggregate client payload throughput was 3675.41 Mbps locally.
+- Controlled node process loss: 120/120 affected clients reconnected, 80 unaffected clients stayed connected, surviving nodes each carried 100 viewers. A decoded sample showed moving video.
+- Scope: three instances on one CI host, synthetic media, eight-second load windows and explicit reconnection. No physical network benchmark, licensed cluster integration, central promotion, or actual channel-rights administration was performed.
