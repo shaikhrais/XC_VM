@@ -1,0 +1,42 @@
+name: IPTV Phase 5 - lockfile advisory review
+on:
+  push:
+    branches: [audit/phase-5-lockfiles]
+    paths:
+      - '.github/workflows/iptv-phase5-dependencies.yml'
+      - 'tools/iptv_capacity/dependency_audit_summary.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dependency-advisories:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read-only Composer and npm advisory checks
+        shell: bash
+        run: |
+          set -u
+          mkdir -p "$RUNNER_TEMP/iptv-audit"
+          composer_status=0
+          npm_status=0
+          if command -v composer >/dev/null; then
+            (cd src && composer audit --locked --no-interaction --format=json) > "$RUNNER_TEMP/iptv-audit/composer.json" 2>"$RUNNER_TEMP/iptv-audit/composer.stderr" || composer_status=$?
+          else
+            composer_status=127
+          fi
+          if command -v npm >/dev/null; then
+            (cd tests/e2e && npm audit --package-lock-only --ignore-scripts --json) > "$RUNNER_TEMP/iptv-audit/npm.json" 2>"$RUNNER_TEMP/iptv-audit/npm.stderr" || npm_status=$?
+          else
+            npm_status=127
+          fi
+          python3 tools/iptv_capacity/dependency_audit_summary.py "$RUNNER_TEMP/iptv-audit/composer.json" "$RUNNER_TEMP/iptv-audit/npm.json" "$composer_status" "$npm_status" > "$RUNNER_TEMP/iptv-audit/summary.json"
+          cat "$RUNNER_TEMP/iptv-audit/summary.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: iptv-lockfile-advisory-summary
+          path: ${{ runner.temp }}/iptv-audit/summary.json
+          retention-days: 14
