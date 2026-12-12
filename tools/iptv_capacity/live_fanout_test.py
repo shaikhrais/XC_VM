@@ -8,6 +8,7 @@ No public listener, real customer, third-party media, or XC_VM license bypass.
 import argparse
 import asyncio
 import json
+import os
 import subprocess
 import socket
 import tempfile
@@ -75,13 +76,52 @@ async def viewer(socket, seconds, capture=False):
             pass
 
 
-async def run_load(nodes, count, duration, temp):
+def read_process(pid):
+    """Read telemetry for an owned local fanout process only (Linux)."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        ticks = int(stat[11]) + int(stat[12])  # original /proc stat fields 14 and 15
+        status = Path(f"/proc/{pid}/status").read_text().splitlines()
+        rss = next(int(line.split()[1]) for line in status if line.startswith("VmRSS:"))
+        return ticks, rss
+    except (OSError, ValueError, IndexError, StopIteration):
+        return None
+
+
+async def monitor_processes(pids, stop, records):
+    while not stop.is_set():
+        for pid in pids:
+            reading = read_process(pid)
+            if reading is not None:
+                records[pid].append((time.monotonic(), *reading))
+        await asyncio.sleep(.5)
+
+
+def process_summary(pids, records):
+    result = []
+    ticks_per_second = os.sysconf("SC_CLK_TCK")
+    for pid in pids:
+        rows = records[pid]
+        if len(rows) < 2:
+            result.append({"samples": len(rows), "average_cpu_percent_of_one_core": None, "peak_rss_mib": None})
+            continue
+        elapsed = rows[-1][0] - rows[0][0]
+        result.append({"samples": len(rows),
+                       "average_cpu_percent_of_one_core": round((rows[-1][1]-rows[0][1])/ticks_per_second/max(elapsed,.001)*100,2),
+                       "peak_rss_mib": round(max(row[2] for row in rows)/1024,2)})
+    return result
+
+
+async def run_load(nodes, count, duration, temp, pids=()):
     # Independent node instances; 60/20/20 manual placement matches the example.
     alloc = [count * 3 // 5, count // 5]
     alloc.append(count - sum(alloc))
     tasks = [asyncio.create_task(viewer(node / "http.sock", duration, capture=(i == 0 and j == 0)))
              for i, (node, n) in enumerate(zip(nodes, alloc)) for j in range(n)]
     start = time.monotonic()
+    stop = asyncio.Event()
+    records = {pid: [] for pid in pids}
+    monitor = asyncio.create_task(monitor_processes(pids, stop, records))
     try:
         await asyncio.sleep(min(2.0, duration / 2))
         connections = []
@@ -93,6 +133,8 @@ async def run_load(nodes, count, duration, temp):
                 connections.append(None)
         values = await asyncio.gather(*tasks, return_exceptions=True)
     finally:
+        stop.set()
+        await monitor
         for task in tasks:
             if not task.done():
                 task.cancel()
@@ -116,6 +158,7 @@ async def run_load(nodes, count, duration, temp):
             "payload_bytes": total_bytes, "aggregate_client_mbps": round(sum(rates), 2),
             "min_client_mbps": min(rates, default=0), "observed_connections": connections,
             "errors": [str(v) for v in values if isinstance(v, BaseException)][:5],
+            "process_telemetry": process_summary(pids, records),
             "elapsed_seconds": round(time.monotonic() - start, 2),
             "pass": len(good) == count and decode_ok and connections == alloc}
 
@@ -231,7 +274,7 @@ def main():
                 wait_for(lambda: curl(node / "ctl.sock", "/probe/high?wait=5000"), timeout=35)
                 nodes.append(node)
             for count in a.counts:
-                result = asyncio.run(run_load(nodes, count, a.seconds, temp))
+                result = asyncio.run(run_load(nodes, count, a.seconds, temp, [proc.pid for proc in processes[1:]]) )
                 results.append(result)
                 print(json.dumps(result), flush=True)
             if a.failover:

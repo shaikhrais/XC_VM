@@ -74,6 +74,8 @@ Gate: sandbox transaction tests, privacy and account permission checks; do not a
 
 ## Phase 5 — release validation
 
+- [x] Prepare consolidated CI regression, Redis dependency outage, SQLite restore, source rollback test, 30-second standalone load and process telemetry; CI verification required.
+
 - [ ] Load test with controlled media at 100/300/500 simultaneous viewers.
 - [ ] Exercise node loss, dependency outages, rollback and recovery.
 - [ ] Confirm actual upload, CPU/RAM and source capacity.

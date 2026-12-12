@@ -1,0 +1,119 @@
+name: IPTV Phase 5 - local release validation
+on:
+  push:
+    branches: [development/phase-5]
+    paths:
+      - 'tools/iptv_capacity/**'
+      - '.github/workflows/iptv-phase5-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Test dependencies
+        run: |
+          set -euo pipefail
+          if ! command -v redis-server >/dev/null || ! command -v redis-cli >/dev/null || ! php -m | grep -qi '^redis$' || ! php -m | grep -qi '^pdo_sqlite$'; then
+            sudo apt-get update
+            sudo apt-get install -y redis-server redis-tools php8.3-redis php8.3-sqlite3
+          fi
+          php -v
+          php -m | grep -iE '^redis$|^pdo_sqlite$'
+      - name: All PHP domain and SQLite recovery tests
+        run: |
+          set -euo pipefail
+          php tools/iptv_capacity/test_bandwidth_reservation.php
+          php tools/iptv_capacity/test_phase2_operations.php
+          php tools/iptv_capacity/test_network_analytics.php
+          php tools/iptv_capacity/test_operations_insights.php
+          php tools/iptv_capacity/test_sandbox_subscription.php
+          php tools/iptv_capacity/test_sandbox_business.php
+          php tools/iptv_capacity/test_stripe_sandbox_adapter.php
+          php tools/iptv_capacity/test_sandbox_recovery.php
+      - name: Redis concurrency, dependency outage and restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          export IPTV_TEST_REDIS_PORT=16379 IPTV_EXPLICIT_ISOLATED_REDIS_TEST=1
+          pid=''
+          cleanup(){ if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi; }
+          trap cleanup EXIT
+          start(){
+            redis-server --bind 127.0.0.1 --port "$IPTV_TEST_REDIS_PORT" --save '' --appendonly no --protected-mode yes >"$RUNNER_TEMP/release-redis.log" 2>&1 &
+            pid=$!
+            for attempt in {1..50}; do
+              if redis-cli -h 127.0.0.1 -p "$IPTV_TEST_REDIS_PORT" ping | grep -q PONG; then return; fi
+              sleep .2
+            done
+            return 1
+          }
+          start
+          python3 -m unittest discover -s tools/iptv_capacity -v
+          php tools/iptv_capacity/test_redis_adapter.php
+          php tools/iptv_capacity/test_redis_outage.php
+          wait "$pid"
+          pid=''
+          start
+          php tools/iptv_capacity/test_redis_adapter.php
+          echo 'PASS: fresh isolated Redis service accepts new reservations after restart'
+      - name: Verify source rollback checkpoint without changing branches
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse refs/remotes/origin/main)" = 46673dad5d1352cd0ccb42de13f805848677a20c
+          test "$(git rev-parse refs/remotes/origin/rollback/phase-4-ci-validated)" = 59f9b04a624f2e98ad9e0fc9f8b27967f9714ee8
+          git worktree add --detach "$RUNNER_TEMP/phase4-rollback" 59f9b04a624f2e98ad9e0fc9f8b27967f9714ee8
+          php "$RUNNER_TEMP/phase4-rollback/tools/iptv_capacity/test_sandbox_subscription.php"
+          git worktree remove "$RUNNER_TEMP/phase4-rollback"
+          echo 'PASS: previous checkpoint checked out and tested; main unchanged'
+      - name: Generate read-only release gate
+        run: |
+          python3 tools/iptv_capacity/release_gate.py tools/iptv_capacity/results > "$RUNNER_TEMP/ci-readiness.json"
+          cat "$RUNNER_TEMP/ci-readiness.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: iptv-ci-readiness
+          path: ${{ runner.temp }}/ci-readiness.json
+          retention-days: 14
+  sustained-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare pinned official fanout
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          mkdir -p "$RUNNER_TEMP/xcvm-fanout-bin"
+          git clone --depth 1 --branch 0.17.0 https://github.com/Vateron-Media/XC_VM_Fanout.git "$RUNNER_TEMP/xcvm-fanout-src"
+          test "$(git -C "$RUNNER_TEMP/xcvm-fanout-src" rev-parse HEAD)" = 1b00ee2ba0d812160326872c15247623d47c4705
+          curl -fL --retry 2 --max-time 120 https://github.com/Vateron-Media/XC_VM_Fanout/releases/download/0.17.0/xc_fanout-linux-amd64 -o "$RUNNER_TEMP/xcvm-fanout-bin/xc_fanout"
+          printf '%s  %s\n' f7a5b15e6b8bae8dc0177798bbae32107f8017af8c9cc1d010e2e3e853d22522 "$RUNNER_TEMP/xcvm-fanout-bin/xc_fanout" | sha256sum -c -
+          chmod 700 "$RUNNER_TEMP/xcvm-fanout-bin/xc_fanout"
+      - name: Sustained 30-second stages and process-loss recovery
+        run: |
+          python3 tools/iptv_capacity/live_fanout_test.py --fanout-binary "$RUNNER_TEMP/xcvm-fanout-bin/xc_fanout" --upstream-checkout "$RUNNER_TEMP/xcvm-fanout-src" --counts 100 300 500 --seconds 30 --failover --output "$RUNNER_TEMP/phase5-live.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert len(r["results"])==3 and all(x["pass"] and len(x["process_telemetry"])==3 and all(n["samples"]>=2 for n in x["process_telemetry"]) for x in r["results"]) and r["failover"]["pass"]' "$RUNNER_TEMP/phase5-live.json"
+      - name: Record results even on failure
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/phase5-live.json"; then
+            cat "$RUNNER_TEMP/phase5-live.json"
+            { echo '## Sustained media and process telemetry'; echo '~~~json'; cat "$RUNNER_TEMP/phase5-live.json"; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: iptv-phase5-live-results
+          path: ${{ runner.temp }}/phase5-live.json
+          if-no-files-found: warn
+          retention-days: 14
