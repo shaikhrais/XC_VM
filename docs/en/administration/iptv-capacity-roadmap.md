@@ -1,0 +1,55 @@
+# Multi-server IPTV development roadmap
+
+Target: 1,000 registered subscribers, with peak concurrency measured rather than assumed. Use only authorized channel feeds and preserve XC_VM's AGPL licensing, existing attribution and vendor activation requirements.
+
+## Phase 1 — planning and isolated simulation
+
+- [x] Preserve upstream baseline at commit 46673dad5d1352cd0ccb42de13f805848677a20c.
+- [x] Plan usable upload and worst single-node outage capacity.
+- [x] Simulate mixed bitrate, shared feed accounting, connection admission against a capacity budget, disconnects and node loss.
+- [x] Execute local unit tests against synthetic data.
+- [ ] Provision an isolated XC_VM test environment with supported PHP, MariaDB, Redis and authorized fanout/cluster activation.
+- [ ] Run baseline upstream test suite and capture results.
+- [ ] Validate 100, 300 and 500 concurrent viewers using controlled, owned test media.
+
+The Python simulation is separate from the production application. See `tools/iptv_capacity/README.md`. The unchecked items are required before declaring Phase 1 integration complete.
+
+## Phase 2 — network controls
+
+- [ ] Integrate bandwidth reservations with existing routing, cluster admission and connection tracking; prevent double counting and release on disconnect or expiry.
+- [ ] Automatic stream placement using existing Placement Advice, initially dry-run; respect authorization and source limits.
+- [ ] Overload prevention, configurable thresholds, and health-based placement.
+- [ ] Reconnection and node-failure tests, including capacity shortfalls and recovery.
+- [ ] Central server redundancy and validated backup restore.
+- [ ] Channel authorization/redistribution entitlement checks.
+
+Gate: unit tests, integration tests with controlled media, and rollback demonstration. Preserve existing player compatibility and licensing.
+
+## Phase 3 — operations and quality
+
+- [ ] Peak-hour utilization reports and forecast using measured concurrency.
+- [ ] Shared-feed efficiency, per-node ingress/egress and channel quality indicators.
+- [ ] Buffering and playback quality reporting with privacy-preserving diagnostics.
+- [ ] Server cost analytics, capacity forecasting, and controlled provisioning.
+- [ ] Operator dashboard and mobile-friendly administration.
+
+Gate: test alerts, false-positive handling, metric retention and dashboard correctness.
+
+## Phase 4 — business management
+
+- [ ] Customer self-service portal and subscription lifecycle.
+- [ ] Payment integration in sandbox mode, invoices, idempotent renewal and refund handling.
+- [ ] Revenue and cost reports.
+- [ ] Support workflow and CRM integration.
+
+Gate: sandbox transaction tests, privacy and account permission checks; do not accept real payments until approved separately.
+
+## Phase 5 — release validation
+
+- [ ] Load test with controlled media at 100/300/500 simultaneous viewers.
+- [ ] Exercise node loss, dependency outages, rollback and recovery.
+- [ ] Confirm actual upload, CPU/RAM and source capacity.
+- [ ] Review security, access controls, content rights and licensing.
+- [ ] Document results, rollback commands, operator runbook and release criteria.
+
+No production deployment is authorized by development/test commits. Retain checkpoints before each phase and do not merge or deploy unvalidated runtime changes.
