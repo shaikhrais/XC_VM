@@ -10,3 +10,7 @@ php tools/iptv_capacity/network_analytics_cli.php tools/iptv_capacity/fixtures/n
 ```
 
 The fixture is synthetic (250 current viewers, 2 Gbps of egress, 4 Gbps safe budget). This module is not yet wired into the existing XC_VM admin panel. Next steps: secure read-only metrics adapter, measurement retention, operator dashboard, demand forecasting, quality-of-experience metrics, capacity/cost reporting and controlled provisioning. No production deployment.
+
+## Verified CI
+
+[Run 48919507230](https://github.com/shaikhrais/XC_VM/actions/runs/48919507230): all 17 analytics checks and sample report verification passed. Earlier PHP policy tests and 17 offline Python regression tests also passed; Redis tests were skipped in this job (passed in Phase 2).

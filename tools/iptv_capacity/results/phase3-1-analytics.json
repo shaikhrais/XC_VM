@@ -1,0 +1,9 @@
+{
+  "run_id": 48919507230,
+  "job_id": 150454889704,
+  "commit": "9ab3bed338463a548a953681610503b944f3a9c1",
+  "conclusion": "success",
+  "analytics_checks": 17,
+  "scope": "read-only PHP analytics and sample report, synthetic data",
+  "regression": "PHP Phase 2 offline policies; Python offline tests (Redis cases skipped here)"
+}
