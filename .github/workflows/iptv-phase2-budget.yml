@@ -1,0 +1,29 @@
+name: IPTV Phase 2 - bandwidth reservation dry-run tests
+on:
+  push:
+    branches: [development/phase-2]
+    paths:
+      - 'src/Domain/Cluster/BandwidthReservationBudget.php'
+      - 'tools/iptv_capacity/test_bandwidth_reservation.php'
+      - '.github/workflows/iptv-phase2-budget.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: PHP runtime and syntax
+        run: |
+          command -v php >/dev/null || { sudo apt-get update && sudo apt-get install -y php-cli; }
+          php -v
+          php -l src/Domain/Cluster/BandwidthReservationBudget.php
+          php -l tools/iptv_capacity/test_bandwidth_reservation.php
+      - name: PHP dry-run reservation tests
+        run: php tools/iptv_capacity/test_bandwidth_reservation.php
+      - name: Phase 1 regression tests
+        run: python3 -m unittest discover -s tools/iptv_capacity -v
