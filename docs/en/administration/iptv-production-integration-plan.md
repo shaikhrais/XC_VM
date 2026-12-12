@@ -14,11 +14,11 @@ The prior validated extensions are not automatically connected to playback. The 
 
 ## I1 native operations integration
 
-The module in `src/Modules/iptv-operations_53550/` uses XC_VM's native MAIN module loader, router, existing `servers` permission, and layout renderer. It registers no route or navbar item by default. The operator must explicitly set `XCVM_IPTV_OPERATIONS_ENABLED=1` in the serving PHP process environment on an approved staging install. This variable is absent by default; settings and HTTP parameters cannot enable it. Disable it and reload the staging worker configuration to withdraw the opt-in route, or disable the module through native module management. Do not set the flag on a live system.
+The module in `extensions/iptv-operations_53550/` uses XC_VM's native MAIN module loader, router, existing `servers` permission, and layout renderer. It registers no route or navbar item by default. The operator must explicitly set `XCVM_IPTV_OPERATIONS_ENABLED=1` in the serving PHP process environment on an approved staging install. This variable is absent by default; settings and HTTP parameters cannot enable it. Disable it and reload the staging worker configuration to withdraw the opt-in route, or disable the module through native module management. Do not set the flag on a live system.
 
 The route is `iptv_operations` in the existing admin panel. It accepts GET only and reads native aggregate server inventory and the native Prometheus renderer in-process after the permission check. It does not change the public /metrics endpoint or bearer-token requirements, nor disclose credentials, raw source URLs or customer IDs. Capacity needs explicitly configured guaranteed upload; missing capacity is marked incomplete. Watchdog timestamps are used for freshness; online status and aggregate connection/traffic semantics are made explicit. Origin and proxy connections can represent the same viewer, so totals are *reported node connections*, not unique subscribers. The report does not pretend to have historical data when only a current observation is available.
 
-The upstream repository normally ignores module directories, so the checked-in module files are explicit additive files in this fork. CI can prepare a module archive for a future authorized staging install, not install it automatically. Any future activation must follow the vendor's module and license process.
+The optional module is maintained as a separate package outside the core source tree. CI packages it for explicit installation through the native module-management process on an authorized staging node; core builds do not bundle or automatically discover it. The existing root ownership audit and core privilege boundary remain unchanged. Any future activation must follow the vendor's module and license process.
 
 ## Required external staging inputs
 
@@ -31,3 +31,7 @@ To finish I4/I5, provide an approved isolated Linux MAIN and LB/proxy topology (
 ## I2 and I3 validation
 
 [I2 MariaDB run 48924607011](https://github.com/shaikhrais/XC_VM/actions/runs/48924607011): 20 MariaDB/native account scope checks, 16-process duplicate event test, and previous regressions passed. [I3 native routing run 48924926487](https://github.com/shaikhrais/XC_VM/actions/runs/48924926487): 15 actual native-routing/Redis staging checks, 9 native PHPUnit tests/49 assertions, and all 24 Python tests including real Redis passed. The native route remains authoritative; no live admission change.
+
+## I4 compatibility correction
+
+The first full candidate suite (run 48925153495) reported one failure in the existing root-path classification guard (6,351 tests, 61,560 assertions, 32 skipped). The candidate module was present in the core source tree, while optional modules are managed outside the root-owned core. We moved the optional module package outside `src/` and retained native loader integration tests. No root ownership or security assertion was relaxed. Full baseline and candidate compatibility tests must pass again before treating this correction as validated.

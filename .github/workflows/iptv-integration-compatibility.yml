@@ -4,6 +4,11 @@ on:
     branches: [development/production-integration]
     paths:
       - '.github/workflows/iptv-integration-compatibility.yml'
+      - 'extensions/iptv-operations_*/**'
+      - 'tests/Unit/IptvOperationsIntegrationTest.php'
+      - 'src/Core/**'
+      - 'src/Domain/**'
+      - 'src/Streaming/**'
   workflow_dispatch:
 permissions:
   contents: read

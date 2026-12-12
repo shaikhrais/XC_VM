@@ -9,8 +9,8 @@ use XcVm\Public\Controllers\Api\MetricsController;
 final class IptvOperationsIntegrationTest extends TestCase {
     private string $moduleDir;
     protected function setUp():void {
-        $this->moduleDir=glob(MAIN_HOME.'Modules/iptv-operations_*/module.json')[0];
-        $this->moduleDir=dirname($this->moduleDir);
+        $this->moduleDir=dirname(__DIR__,2).'/extensions/iptv-operations_53550';
+        self::assertFileExists($this->moduleDir.'/module.json');
         $loader=new ModuleLoader();
         self::assertTrue($loader->load('iptv-operations',$this->moduleDir));
         putenv('XCVM_IPTV_OPERATIONS_ENABLED');
@@ -31,6 +31,10 @@ final class IptvOperationsIntegrationTest extends TestCase {
     }
     private function routes(Router $r):array {
         return (new ReflectionProperty(Router::class,'getRoutes'))->getValue($r);
+    }
+    public function testModuleArchiveIsNotPartOfCoreSourceTree():void {
+        self::assertDirectoryDoesNotExist(MAIN_HOME.'Modules/iptv-operations_53550');
+        self::assertFalse(str_starts_with((string)realpath($this->moduleDir),rtrim((string)realpath(MAIN_HOME),DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR));
     }
     public function testModuleIsDormantByDefault():void {
         $r=Router::getInstance();$m=$this->module();$m->registerRoutes($r);$m->registerNavbar(new NavbarRegistry());

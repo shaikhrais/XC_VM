@@ -3,7 +3,7 @@ on:
   push:
     branches: [development/production-integration]
     paths:
-      - 'src/Modules/iptv-operations_*/**'
+      - 'extensions/iptv-operations_*/**'
       - 'tests/Unit/IptvOperationsIntegrationTest.php'
       - '.github/workflows/iptv-production-integration.yml'
   workflow_dispatch:
@@ -41,7 +41,7 @@ jobs:
           extensions: pdo_mysql, pdo_sqlite, redis, igbinary, mbstring, dom, xml, xmlwriter
       - name: Verify module and tests parse
         run: |
-          find src/Modules -path '*iptv-operations_*' -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          find extensions/iptv-operations_53550 -name '*.php' -print0 | xargs -0 -r -n1 php -l
           php -l tests/Unit/IptvOperationsIntegrationTest.php
       - name: Native module, middleware permission, and metrics integration tests
         run: |
@@ -55,7 +55,7 @@ jobs:
       - name: Package disabled-by-default module for review
         run: |
           mkdir -p "$RUNNER_TEMP/iptv-module"
-          module_dir="$(find src/Modules -maxdepth 1 -type d -name 'iptv-operations_*' -print -quit)"
+          module_dir="$(find extensions -maxdepth 1 -type d -name 'iptv-operations_*' -print -quit)"
           test -n "$module_dir"
           tar -czf "$RUNNER_TEMP/iptv-module/iptv-operations-module.tar.gz" -C "$module_dir" .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
