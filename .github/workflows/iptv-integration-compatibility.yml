@@ -1,0 +1,69 @@
+name: IPTV production integration - native compatibility baseline
+on:
+  push:
+    branches: [development/production-integration]
+    paths:
+      - '.github/workflows/iptv-integration-compatibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-suite:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: validated-baseline
+            ref: 468a66024a2fef707560b875bd133b14948b92b9
+          - name: integration-candidate
+            ref: ${{ github.sha }}
+    name: Native PHPUnit - ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: xcvm-integration-test
+        ports:
+          - 3306:3306
+        options: >-
+          --tmpfs /var/lib/mysql
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      XCVM_TEST_DB_DSN: mysql:host=127.0.0.1;port=3306
+      XCVM_TEST_DB_USER: root
+      XCVM_TEST_DB_PASS: xcvm-integration-test
+      XCVM_IPTV_OPERATIONS_ENABLED: '0'
+      XCVM_IPTV_BILLING_MARIADB_SANDBOX: '0'
+      XCVM_IPTV_ROUTING_SHADOW: '0'
+      XCVM_IPTV_RESERVATION_STAGING: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.3'
+          coverage: none
+          extensions: pdo_mysql, pdo_sqlite, redis, igbinary, mbstring, dom, xml, xmlwriter
+      - name: Install local test dependency
+        run: |
+          command -v redis-server >/dev/null || { sudo apt-get update && sudo apt-get install -y redis-server; }
+          git rev-parse HEAD
+          php -v
+      - name: Complete native PHPUnit suite with switches disabled
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-suite"
+          php tests/phpunit.phar -c tests/phpunit.xml.dist --log-junit "$RUNNER_TEMP/native-suite/junit.xml"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: iptv-native-suite-${{ matrix.name }}
+          path: ${{ runner.temp }}/native-suite/
+          if-no-files-found: warn
+          retention-days: 14
