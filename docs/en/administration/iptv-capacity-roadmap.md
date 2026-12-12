@@ -57,14 +57,18 @@ Gate: test alerts, false-positive handling, metric retention and dashboard corre
 
 ## Phase 4 — business management
 
-- [x] Prepare persistent sandbox SQLite business store, signed provider-shaped fixtures, customer/admin preview and support queue; CI verification required.
+- [x] Prepare persistent sandbox SQLite business store, signed provider-shaped fixtures, customer/admin preview and support queue; 54 business checks and preview validation passed in run 48921743320.
 
 - [x] Prepare isolated synthetic subscription lifecycle and invoice/refund ledger; 18 checks passed in run 48921149553.
 
-- [ ] Customer self-service portal and subscription lifecycle.
-- [ ] Payment integration in sandbox mode, invoices, idempotent renewal and refund handling.
-- [ ] Revenue and cost reports.
-- [ ] Support workflow and CRM integration.
+- [x] Sandbox customer subscription lifecycle and scoped portal read model/preview.
+- [ ] Integrate real customer authentication and portal controllers.
+- [x] Signed synthetic gateway fixtures, SQLite invoice event store, idempotent renewal and refund handling.
+- [ ] Test actual provider sandbox account with approved credentials and SDK.
+- [x] Sandbox cash/refund and estimated contribution reports.
+- [ ] Connect actual billing and costs after integration.
+- [x] Scoped sandbox support ticket/queue and operator preview.
+- [ ] Connect real CRM and notification services after approval.
 
 Gate: sandbox transaction tests, privacy and account permission checks; do not accept real payments until approved separately.
 

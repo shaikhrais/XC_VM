@@ -24,3 +24,9 @@ python3 tools/iptv_capacity/test_business_previews.py /tmp/iptv-business-preview
 CI exercises independent concurrent PHP processes against the same temporary SQLite database and generates two read-only responsive HTML previews using synthetic data.
 
 References: [Stripe webhook management](https://docs.stripe.com/events/manage-webhook-endpoints), [invoice object](https://docs.stripe.com/api/invoices/object), [refund object](https://docs.stripe.com/api/refunds/object). Actual provider sandbox credentials, persistent XC_VM integration, customer authentication, webhook delivery tests, taxes, and review of business/access policy are still required before deployment. Keep local/CI-only scope.
+
+## Verified CI
+
+[Run 48921743320](https://github.com/shaikhrais/XC_VM/actions/runs/48921743320) passed all 18 subscription checks, 25 SQLite business store checks, 11 signed Stripe-shaped sandbox checks and both preview validations. Twelve independent processes delivered one event concurrently: one applied, eleven recognized it as duplicate. The prior offline policy and analytics regressions also passed.
+
+[Download customer and operator preview ZIP](https://github.com/shaikhrais/XC_VM/actions/runs/48921743320/artifacts/16594041622), retained for 14 days. Reproducible source remains in the fork.

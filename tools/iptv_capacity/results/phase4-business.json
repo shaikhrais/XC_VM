@@ -1,0 +1,19 @@
+{
+  "run_id": 48921743320,
+  "job_id": 150462365090,
+  "commit": "0c9ac7af3867e96417019ba62d4c0b4fba9804f6",
+  "conclusion": "success",
+  "subscription_checks": 18,
+  "business_store_checks": 25,
+  "stripe_shaped_fixture_checks": 11,
+  "concurrent_duplicate_deliveries": 12,
+  "applied": 1,
+  "duplicates": 11,
+  "preview_validation": "pass",
+  "artifact": {
+    "id": 16594041622,
+    "name": "iptv-business-previews",
+    "digest": "sha256:8f4a658812240701fba71548320c18f904baf212d16361d7cbe38c7f81dfbd77"
+  },
+  "scope": "temporary SQLite and signed synthetic fixtures only; no real Stripe API, checkout, production authentication, real customers or external CRM"
+}
