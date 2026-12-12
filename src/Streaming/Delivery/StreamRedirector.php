@@ -159,6 +159,13 @@ class StreamRedirector {
 		if ($rType == 'archive') {
 			return $rRedirectID;
 		}
+		// Optional, sampled shadow telemetry only. Native routing remains authoritative.
+		if (getenv('XCVM_IPTV_ROUTING_SHADOW', true) === '1') {
+			try {
+				\XcVm\Streaming\Routing\RoutingShadowObserver::observeNative('serving', $rServers[$rRedirectID] ?? [], $rStreamServers[$rRedirectID]['bitrate'] ?? null);
+			} catch (\Throwable) {
+			}
+		}
 		$rStream['info']['redirect_id'] = $rRedirectID;
 		$fc4c58c5d1cd68d1 = $rRedirectID;
 		return array_merge($rStream['info'], $rStream['servers'][$fc4c58c5d1cd68d1]);

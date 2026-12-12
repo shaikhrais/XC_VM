@@ -66,7 +66,14 @@ class ProxySelector {
 			}
 		}
 		if ($rPriorityServers !== [] || !empty($rRedirectID)) {
-			return empty($rRedirectID) ? array_search(min($rPriorityServers), $rPriorityServers) : $rRedirectID;
+			$rSelected = empty($rRedirectID) ? array_search(min($rPriorityServers), $rPriorityServers) : $rRedirectID;
+			if (getenv('XCVM_IPTV_ROUTING_SHADOW', true) === '1') {
+				try {
+					\XcVm\Streaming\Routing\RoutingShadowObserver::observeNative('proxy', $rServers[$rSelected] ?? [], null);
+				} catch (\Throwable) {
+				}
+			}
+			return $rSelected;
 		}
 		return null;
 	}
