@@ -1,0 +1,13 @@
+{
+  "commit": "5a8ef636bed53953948bd46af6e8db418f7fbe24",
+  "run_id": 48924607011,
+  "job_id": 150471900859,
+  "conclusion": "success",
+  "mariadb_checks": 20,
+  "concurrent_deliveries": 16,
+  "applied": 1,
+  "duplicates": 15,
+  "native_regression_tests": 36,
+  "native_regression_assertions": 89,
+  "scope": "disposable MariaDB sandbox; no real payment provider, authenticated live portal, or production database"
+}
