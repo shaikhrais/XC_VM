@@ -9,8 +9,8 @@ Target: 1,000 registered subscribers, with peak concurrency measured rather than
 - [x] Simulate mixed bitrate, shared feed accounting, connection admission against a capacity budget, disconnects and node loss.
 - [x] Execute local unit tests against synthetic data.
 - [x] Prepare pinned, checksum-verified standalone fanout release and local media harness.
-- [ ] Execute real standalone fanout tests (local environment denies Unix socket creation; CI workflow is prepared).
-- [ ] Provision an isolated XC_VM test environment with supported PHP, MariaDB, Redis and authorized fanout/cluster activation.
+- [x] Execute real standalone fanout tests: 100, 300, 500 clients passed in GitHub Actions run 48918096465.
+- [ ] Provision an isolated full XC_VM test environment (deferred: operator selected local/CI-only) with supported PHP, MariaDB, Redis and authorized fanout/cluster activation.
 - [ ] Run baseline upstream test suite and capture results.
 - [ ] Validate 100, 300 and 500 concurrent viewers using controlled, owned test media.
 

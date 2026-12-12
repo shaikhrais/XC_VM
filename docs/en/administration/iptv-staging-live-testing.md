@@ -20,7 +20,9 @@ python3 tools/iptv_capacity/live_fanout_test.py --fanout-binary /path/to/xc_fano
 - Offline unit tests: all 17 passed.
 - Official v0.17.0 release downloaded and SHA-256 verified; version check passed.
 - Local live run: BLOCKED. The execution host denied Unix socket creation with `PermissionError: [Errno 1] Operation not permitted`. No live viewer result was obtained.
-- CI workflow added for reproducible standalone media testing; do not mark the test passed until its execution results are recorded.
+- GitHub Actions [run 48918096465](https://github.com/shaikhrais/XC_VM/actions/runs/48918096465), job 150450083270: PASSED. All 17 offline unit tests also passed on the runner.
+- Live data: 100/100, 300/300 and 500/500 viewers succeeded at 691.52, 2176.47 and 3734.24 Mbps summed client payload rates respectively. Each stage held viewers for 8 seconds; the active connection counts matched the requested allocation. One decoded sample per stage showed changing video frames. Zero failed sessions were reported.
+- Full XC_VM cluster remains untested. Local/CI-only scope selected by the operator; no persistent server or real customer traffic.
 
 ## Full XC_VM staging (not yet provisioned)
 

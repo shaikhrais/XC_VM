@@ -1,0 +1,76 @@
+{
+  "run_id": 48918096465,
+  "job_id": 150450083270,
+  "commit": "b3cd28cb0015b817fbf7ef67e7dfe29b9c070a4e",
+  "scope": "GitHub hosted runner; 3 standalone fanout daemons on one host; synthetic H.264 MPEG-TS; each viewer window 8 seconds; not full XC_VM cluster or WAN benchmark",
+  "release": "0.17.0",
+  "binary_sha256": "f7a5b15e6b8bae8dc0177798bbae32107f8017af8c9cc1d010e2e3e853d22522",
+  "results": [
+    {
+      "requested": 100,
+      "allocations": [
+        60,
+        20,
+        20
+      ],
+      "successful": 100,
+      "failed": 0,
+      "sample_decodes_and_moves": true,
+      "payload_bytes": 691700880,
+      "aggregate_client_mbps": 691.52,
+      "min_client_mbps": 6.822,
+      "observed_connections": [
+        60,
+        20,
+        20
+      ],
+      "errors": [],
+      "elapsed_seconds": 8.3,
+      "pass": true
+    },
+    {
+      "requested": 300,
+      "allocations": [
+        180,
+        60,
+        60
+      ],
+      "successful": 300,
+      "failed": 0,
+      "sample_decodes_and_moves": true,
+      "payload_bytes": 2180875200,
+      "aggregate_client_mbps": 2176.47,
+      "min_client_mbps": 7.249,
+      "observed_connections": [
+        180,
+        60,
+        60
+      ],
+      "errors": [],
+      "elapsed_seconds": 8.33,
+      "pass": true
+    },
+    {
+      "requested": 500,
+      "allocations": [
+        300,
+        100,
+        100
+      ],
+      "successful": 500,
+      "failed": 0,
+      "sample_decodes_and_moves": true,
+      "payload_bytes": 3737270048,
+      "aggregate_client_mbps": 3734.24,
+      "min_client_mbps": 7.454,
+      "observed_connections": [
+        300,
+        100,
+        100
+      ],
+      "errors": [],
+      "elapsed_seconds": 8.36,
+      "pass": true
+    }
+  ]
+}
