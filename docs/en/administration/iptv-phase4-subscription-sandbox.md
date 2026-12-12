@@ -9,3 +9,7 @@ php tools/iptv_capacity/test_sandbox_subscription.php
 ```
 
 Future work: persisted transactional ledger with uniqueness constraints; sandbox gateway and authenticated webhook verification; secure customer portal; invoice and support workflows; approved real payment integration only after test and operator authorization.
+
+## Verified CI
+
+[Run 48921149553](https://github.com/shaikhrais/XC_VM/actions/runs/48921149553) passed all 18 subscription-model checks and offline regressions.

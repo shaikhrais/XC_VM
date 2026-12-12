@@ -57,7 +57,9 @@ Gate: test alerts, false-positive handling, metric retention and dashboard corre
 
 ## Phase 4 — business management
 
-- [x] Prepare isolated synthetic subscription lifecycle and invoice/refund ledger; CI verification required.
+- [x] Prepare persistent sandbox SQLite business store, signed provider-shaped fixtures, customer/admin preview and support queue; CI verification required.
+
+- [x] Prepare isolated synthetic subscription lifecycle and invoice/refund ledger; 18 checks passed in run 48921149553.
 
 - [ ] Customer self-service portal and subscription lifecycle.
 - [ ] Payment integration in sandbox mode, invoices, idempotent renewal and refund handling.

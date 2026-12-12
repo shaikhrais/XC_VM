@@ -1,0 +1,48 @@
+name: IPTV Phase 4 - sandbox business and portal
+on:
+  push:
+    branches: [development/phase-4]
+    paths:
+      - 'src/Domain/Billing/**'
+      - 'tools/iptv_capacity/**'
+      - '.github/workflows/iptv-phase4-business.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  business:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: PHP SQLite and lint
+        run: |
+          set -euo pipefail
+          command -v php >/dev/null || { sudo apt-get update && sudo apt-get install -y php-cli; }
+          if ! php -m | grep -qi '^pdo_sqlite$'; then sudo apt-get update && sudo apt-get install -y php8.3-sqlite3; fi
+          php -m | grep -i '^pdo_sqlite$'
+          for f in src/Domain/Billing/{SandboxSubscriptionLedger,SandboxWebhookVerifier,StripeSandboxEventAdapter,SandboxBusinessStore}.php tools/iptv_capacity/test_{sandbox_subscription,sandbox_business,stripe_sandbox_adapter}.php tools/iptv_capacity/render_business_previews.php; do php -l "$f"; done
+      - name: Subscription, signed payment fixtures, transactional concurrency and scope
+        run: |
+          php tools/iptv_capacity/test_sandbox_subscription.php
+          php tools/iptv_capacity/test_sandbox_business.php
+          php tools/iptv_capacity/test_stripe_sandbox_adapter.php
+      - name: Render customer and operator preview
+        run: |
+          mkdir -p "$RUNNER_TEMP/business-preview"
+          php tools/iptv_capacity/render_business_previews.php "$RUNNER_TEMP/business-preview"
+          python3 tools/iptv_capacity/test_business_previews.py "$RUNNER_TEMP/business-preview"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: iptv-business-previews
+          path: ${{ runner.temp }}/business-preview/
+          retention-days: 14
+      - name: Offline regressions
+        run: |
+          php tools/iptv_capacity/test_network_analytics.php
+          php tools/iptv_capacity/test_operations_insights.php
+          php tools/iptv_capacity/test_bandwidth_reservation.php
+          php tools/iptv_capacity/test_phase2_operations.php
+          python3 -m unittest discover -s tools/iptv_capacity -v
