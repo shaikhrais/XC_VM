@@ -1,0 +1,47 @@
+name: IPTV Phase 3 - operational insights and dashboard
+on:
+  push:
+    branches: [development/phase-3]
+    paths:
+      - 'src/Domain/Cluster/PrometheusMetricsAdapter.php'
+      - 'src/Domain/Cluster/OperationsInsights.php'
+      - 'tools/iptv_capacity/**'
+      - '.github/workflows/iptv-phase3-operations.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  operations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: PHP runtime and lint
+        run: |
+          command -v php >/dev/null || { sudo apt-get update && sudo apt-get install -y php-cli; }
+          php -l src/Domain/Cluster/PrometheusMetricsAdapter.php
+          php -l src/Domain/Cluster/OperationsInsights.php
+          php -l tools/iptv_capacity/test_operations_insights.php
+          php -l tools/iptv_capacity/render_admin_dashboard.php
+      - name: Operational reports, adapter and retention
+        run: php tools/iptv_capacity/test_operations_insights.php
+      - name: Render and validate dashboard
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dashboard"
+          php tools/iptv_capacity/render_admin_dashboard.php tools/iptv_capacity/fixtures/operations_dashboard_demo.json > "$RUNNER_TEMP/dashboard/index.html"
+          python3 tools/iptv_capacity/test_dashboard_output.py "$RUNNER_TEMP/dashboard/index.html"
+          cp tools/iptv_capacity/fixtures/operations_dashboard_demo.json "$RUNNER_TEMP/dashboard/synthetic-input.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: iptv-admin-dashboard-preview
+          path: ${{ runner.temp }}/dashboard/
+          retention-days: 14
+      - name: Previous analytics and policy regressions
+        run: |
+          php tools/iptv_capacity/test_network_analytics.php
+          php tools/iptv_capacity/test_bandwidth_reservation.php
+          php tools/iptv_capacity/test_phase2_operations.php
+          python3 -m unittest discover -s tools/iptv_capacity -v

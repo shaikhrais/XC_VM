@@ -1,0 +1,124 @@
+{
+  "now": 1796932805,
+  "usablePercent": 80,
+  "nodes": [
+    {
+      "id": "Hamilton",
+      "uploadKbps": 3000000
+    },
+    {
+      "id": "Toronto",
+      "uploadKbps": 1000000
+    },
+    {
+      "id": "Cloud",
+      "uploadKbps": 1000000
+    }
+  ],
+  "samples": [
+    {
+      "node": "Hamilton",
+      "at": 1796932780,
+      "online": true,
+      "egressKbps": 800000,
+      "ingressKbps": 8000,
+      "viewers": 100,
+      "feeds": 1,
+      "unsharedIngressEstimateKbps": 800000
+    },
+    {
+      "node": "Toronto",
+      "at": 1796932780,
+      "online": true,
+      "egressKbps": 400000,
+      "ingressKbps": 8000,
+      "viewers": 50,
+      "feeds": 1,
+      "unsharedIngressEstimateKbps": 400000
+    },
+    {
+      "node": "Cloud",
+      "at": 1796932780,
+      "online": true,
+      "egressKbps": 400000,
+      "ingressKbps": 8000,
+      "viewers": 50,
+      "feeds": 1,
+      "unsharedIngressEstimateKbps": 400000
+    },
+    {
+      "node": "Hamilton",
+      "at": 1796932800,
+      "online": true,
+      "egressKbps": 1200000,
+      "ingressKbps": 8000,
+      "viewers": 150,
+      "feeds": 1,
+      "unsharedIngressEstimateKbps": 1200000
+    },
+    {
+      "node": "Toronto",
+      "at": 1796932800,
+      "online": true,
+      "egressKbps": 480000,
+      "ingressKbps": 8000,
+      "viewers": 60,
+      "feeds": 1,
+      "unsharedIngressEstimateKbps": 480000
+    },
+    {
+      "node": "Cloud",
+      "at": 1796932800,
+      "online": true,
+      "egressKbps": 320000,
+      "ingressKbps": 8000,
+      "viewers": 40,
+      "feeds": 1,
+      "unsharedIngressEstimateKbps": 320000
+    }
+  ],
+  "targetAt": 1797019200,
+  "forecastHistory": [
+    {
+      "at": 1796932800,
+      "egressKbps": 2600000
+    },
+    {
+      "at": 1796846400,
+      "egressKbps": 3100000
+    },
+    {
+      "at": 1796760000,
+      "egressKbps": 2900000
+    },
+    {
+      "at": 1796673600,
+      "egressKbps": 4200000
+    }
+  ],
+  "pricePerGB": 0.08,
+  "currency": "CAD",
+  "quality": [
+    {
+      "node": "Hamilton",
+      "starts": 100,
+      "startFailures": 2,
+      "playbackSeconds": 990,
+      "bufferSeconds": 10
+    },
+    {
+      "node": "Toronto",
+      "starts": 80,
+      "startFailures": 5,
+      "playbackSeconds": 970,
+      "bufferSeconds": 30
+    },
+    {
+      "node": "Cloud",
+      "starts": 40,
+      "startFailures": 0,
+      "playbackSeconds": 500,
+      "bufferSeconds": 2
+    }
+  ]
+}

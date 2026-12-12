@@ -38,6 +38,8 @@ Gate: unit tests, integration tests with controlled media, and rollback demonstr
 
 ## Phase 3 — operations and quality
 
+- [x] Prepare offline Prometheus adapter, forecasts, aggregate QoE/cost/retention and responsive dashboard export (CI verification required).
+
 - [x] Implement the initial read-only network analytics report and CLI; 17 analytics checks and sample report CI passed (run 48919507230).
 
 - [ ] Peak-hour utilization reports and forecast using measured concurrency.
