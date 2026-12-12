@@ -1,0 +1,59 @@
+name: IPTV production integration - MariaDB sandbox storage
+on:
+  push:
+    branches: [development/production-integration]
+    paths:
+      - 'src/Domain/Billing/**'
+      - 'tools/iptv_capacity/test_mariadb_billing_integration.php'
+      - '.github/workflows/iptv-integration-storage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mariadb-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: xcvm-integration-test
+        ports:
+          - 3306:3306
+        options: >-
+          --tmpfs /var/lib/mysql
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      XCVM_TEST_DB_DSN: mysql:host=127.0.0.1;port=3306
+      XCVM_TEST_DB_USER: root
+      XCVM_TEST_DB_PASS: xcvm-integration-test
+      IPTV_EXPLICIT_MARIADB_TEST: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.3'
+          coverage: none
+          extensions: pdo_mysql, pdo_sqlite, redis, igbinary, mbstring, dom, xml, xmlwriter
+      - name: Native database adapter syntax
+        run: |
+          php -l src/Domain/Billing/SandboxBusinessStore.php
+          php -l src/Domain/Billing/NativePlayerBillingScope.php
+          php -l src/Domain/Billing/NativeBillingPortalReadModel.php
+          php -l tools/iptv_capacity/test_mariadb_billing_integration.php
+      - name: Actual MariaDB InnoDB transactions and native account scope
+        run: php tools/iptv_capacity/test_mariadb_billing_integration.php
+      - name: SQLite and business safety regressions
+        run: |
+          php tools/iptv_capacity/test_sandbox_subscription.php
+          php tools/iptv_capacity/test_sandbox_business.php
+          php tools/iptv_capacity/test_stripe_sandbox_adapter.php
+          php tools/iptv_capacity/test_sandbox_recovery.php
+          php tools/iptv_capacity/test_security_boundaries.php
+      - name: Native operations integration regression
+        run: php tests/phpunit.phar -c tests/phpunit.xml.dist --filter 'IptvOperationsIntegrationTest|ModuleLoaderBootTest|MetricsEndpointTest|AuthorizationTest'

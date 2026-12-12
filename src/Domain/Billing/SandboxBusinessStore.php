@@ -3,20 +3,38 @@ declare(strict_types=1);
 namespace XcVm\Domain\Billing;
 
 /**
- * Isolated SQLite event journal and customer-scoped reporting.
+ * Isolated SQLite or explicitly enabled MariaDB sandbox event journal.
  * Uses transaction serialization and key uniqueness; no XC_VM schema changes.
  * The account/operator arguments come from a trusted calling application;
  * this class alone is not an authentication or authorization endpoint.
  * @license AGPL-3.0-only
  */
 final class SandboxBusinessStore {
+    private readonly bool $mariaDb;
     public function __construct(private readonly \PDO $pdo) {
-        if($pdo->getAttribute(\PDO::ATTR_DRIVER_NAME)!=='sqlite')throw new \InvalidArgumentException('Isolated SQLite only');
+        $driver=$pdo->getAttribute(\PDO::ATTR_DRIVER_NAME);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE,\PDO::ERRMODE_EXCEPTION);
-        $pdo->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000;');
+        $this->mariaDb=$driver==='mysql';
+        if($this->mariaDb){
+            if(getenv('XCVM_IPTV_BILLING_MARIADB_SANDBOX',true)!=='1')
+                throw new \InvalidArgumentException('MariaDB sandbox disabled');
+            $dbName=$pdo->query('SELECT DATABASE()')->fetchColumn();
+            if(!is_string($dbName)||!preg_match('/^xcvm_iptv_sandbox_[a-zA-Z0-9_]{1,40}$/D',$dbName))
+                throw new \InvalidArgumentException('Separate MariaDB sandbox database required');
+            $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES,false);
+            $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        }elseif($driver==='sqlite'){
+            $pdo->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000;');
+        }else throw new \InvalidArgumentException('Unsupported sandbox driver');
     }
 
     public function install():void {
+        if($this->mariaDb){
+            $schema=file_get_contents(__DIR__.'/sandbox_mariadb.sql');
+            if($schema===false)throw new \RuntimeException('Missing MariaDB sandbox schema');
+            foreach(explode(';',$schema) as $statement)if(trim($statement)!=='')$this->pdo->exec($statement);
+            return;
+        }
         $this->pdo->exec(<<<'SQL'
 CREATE TABLE IF NOT EXISTS sandbox_plans(id TEXT PRIMARY KEY, payload TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sandbox_subscriptions(id TEXT PRIMARY KEY, account_id TEXT NOT NULL, plan_id TEXT NOT NULL REFERENCES sandbox_plans(id));
@@ -51,6 +69,7 @@ SQL);
         return $this->transaction(function()use($e):bool{
             $sub=$e['subscriptionId']??'';$event=$e['eventId']??'';
             self::identifier($sub);self::identifier($event);
+            $this->lockSubscription($sub);
             $existing=$this->one('SELECT subscription_id FROM sandbox_commands WHERE event_id=?',[$event]);
             if($existing!==null&&$existing['subscription_id']!==$sub)throw new \InvalidArgumentException('Conflicting global event ID');
             $ledger=$this->rebuild($sub);
@@ -69,6 +88,7 @@ SQL);
 
     public function cancelAtPeriodEnd(string $account,string $sub,bool $cancel=true):void {
         $this->transaction(function()use($account,$sub,$cancel):void{
+            $this->lockSubscription($sub);
             $this->requireOwner($account,$sub);
             $this->exec('INSERT INTO sandbox_commands(subscription_id,kind,event_id,payload) VALUES(?,?,NULL,?)',
                 [$sub,'cancel',self::json(['cancel'=>$cancel])]);
@@ -84,6 +104,21 @@ SQL);
         },false);
     }
 
+    /** Derive all subscriptions from an already authorized account, never a client-selected account ID. */
+    public function customerSubscriptions(string $account,int $now):array {
+        self::identifier($account);
+        return $this->transaction(function()use($account,$now):array{
+            $out=[];
+            foreach($this->all('SELECT id FROM sandbox_subscriptions WHERE account_id=? ORDER BY id',[$account]) as $row){
+                $sub=$row['id'];
+                $s=$this->rebuild($sub)->summary($sub,$now);
+                $s['tickets']=$this->all('SELECT id,subject,status,created_at FROM sandbox_tickets WHERE subscription_id=? ORDER BY created_at,id',[$sub]);
+                $out[]=$s;
+            }
+            return $out;
+        },false);
+    }
+
     public function openTicket(string $account,string $sub,string $ticket,string $subject,string $message,int $now):void {
         self::identifier($ticket);
         if(trim($subject)===''||strlen($subject)>160||trim($message)===''||strlen($message)>2000||$now<0)
@@ -96,7 +131,8 @@ SQL);
     public function setTicketStatus(string $ticket,string $status,bool $operatorAuthorized):void {
         if(!$operatorAuthorized)throw new \InvalidArgumentException('Operator permission required');
         if(!in_array($status,['open','in-progress','resolved'],true))throw new \InvalidArgumentException('Invalid support status');
-        if($this->exec('UPDATE sandbox_tickets SET status=? WHERE id=?',[$status,$ticket])===0)throw new \InvalidArgumentException('Unknown ticket');
+        if($this->exec('UPDATE sandbox_tickets SET status=? WHERE id=?',[$status,$ticket])===0&&
+            $this->one('SELECT id FROM sandbox_tickets WHERE id=?',[$ticket])===null)throw new \InvalidArgumentException('Unknown ticket');
     }
 
     public function customerTicket(string $account,string $sub,string $ticket):array {
@@ -166,7 +202,17 @@ SQL);
         if($this->one('SELECT id FROM sandbox_subscriptions WHERE id=? AND account_id=?',[$sub,$account])===null)
             throw new \InvalidArgumentException('Subscription unavailable');
     }
+    private function lockSubscription(string $sub):void {
+        if(!$this->mariaDb)return;
+        if($this->one('SELECT id FROM sandbox_subscriptions WHERE id=? FOR UPDATE',[$sub])===null)
+            throw new \InvalidArgumentException('Unknown subscription');
+    }
     private function transaction(callable $fn,bool $write=true):mixed {
+        if($this->mariaDb){
+            $this->pdo->beginTransaction();
+            try{$r=$fn();$this->pdo->commit();return $r;}
+            catch(\Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
+        }
         $this->pdo->exec($write?'BEGIN IMMEDIATE':'BEGIN');
         try{$r=$fn();$this->pdo->exec('COMMIT');return $r;}
         catch(\Throwable $e){$this->pdo->exec('ROLLBACK');throw $e;}
