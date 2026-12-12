@@ -57,6 +57,8 @@ Gate: test alerts, false-positive handling, metric retention and dashboard corre
 
 ## Phase 4 — business management
 
+- [x] Prepare isolated synthetic subscription lifecycle and invoice/refund ledger; CI verification required.
+
 - [ ] Customer self-service portal and subscription lifecycle.
 - [ ] Payment integration in sandbox mode, invoices, idempotent renewal and refund handling.
 - [ ] Revenue and cost reports.

@@ -1,0 +1,32 @@
+name: IPTV Phase 4 - sandbox subscription lifecycle
+on:
+  push:
+    branches: [development/phase-4]
+    paths:
+      - 'src/Domain/Billing/SandboxSubscriptionLedger.php'
+      - 'tools/iptv_capacity/test_sandbox_subscription.php'
+      - '.github/workflows/iptv-phase4-subscriptions.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  subscriptions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: PHP lint and synthetic subscription tests
+        run: |
+          command -v php >/dev/null || { sudo apt-get update && sudo apt-get install -y php-cli; }
+          php -l src/Domain/Billing/SandboxSubscriptionLedger.php
+          php -l tools/iptv_capacity/test_sandbox_subscription.php
+          php tools/iptv_capacity/test_sandbox_subscription.php
+      - name: Previous operations and analytics regressions
+        run: |
+          php tools/iptv_capacity/test_network_analytics.php
+          php tools/iptv_capacity/test_operations_insights.php
+          php tools/iptv_capacity/test_bandwidth_reservation.php
+          php tools/iptv_capacity/test_phase2_operations.php
+          python3 -m unittest discover -s tools/iptv_capacity -v
