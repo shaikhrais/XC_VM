@@ -32,7 +32,8 @@ final class SandboxWebhookVerifier {
     }
     public static function verify(string $body,string $header,string $secret,int $now,int $tolerance=300):array {
         $event=self::authenticatedPayload($body,$header,$secret,$now,$tolerance);
-        if(($event['mode']??null)!=='sandbox'||($event['livemode']??null)!==false)
+        if(($event['mode']??null)!=='sandbox'||($event['livemode']??null)!==false||
+            !is_int($event['at']??null)||$event['at']<0||$event['at']>$now+$tolerance)
             throw new \InvalidArgumentException('Only synthetic sandbox events allowed');
         // Do not retain headers, secrets, raw webhook data or unexpected keys.
         return array_intersect_key($event,array_fill_keys(

@@ -19,8 +19,8 @@ final class BandwidthReservationBudget {
         private readonly float $cpuLimit = 85.0,
         private readonly int $ttlSeconds = 15,
     ) {
-        if ($usablePercent < 1 || $usablePercent > 100 || $maxAgeSeconds < 1 ||
-            !is_finite($cpuLimit) || $cpuLimit <= 0 || $cpuLimit > 100 || $ttlSeconds < 1) {
+        if ($usablePercent < 1 || $usablePercent > 100 || $maxAgeSeconds < 1 || $maxAgeSeconds > 3600 ||
+            !is_finite($cpuLimit) || $cpuLimit <= 0 || $cpuLimit > 100 || $ttlSeconds < 1 || $ttlSeconds > 3600) {
             throw new \InvalidArgumentException('Invalid budget parameters');
         }
     }
@@ -34,7 +34,8 @@ final class BandwidthReservationBudget {
      */
     public function reserve(string $session, string $feed, int $kbps, array $nodes,
                             array $eligibleNodeIds, int $now): ?array {
-        if ($session === '' || $feed === '' || $kbps < 1 || $now < 0 || $now > PHP_INT_MAX - $this->ttlSeconds) {
+        if ($session === '' || strlen($session) > 128 || $feed === '' || strlen($feed) > 128 ||
+            count($nodes) > 128 || count($eligibleNodeIds) > 128 || $kbps < 1 || $kbps > 1000000000 || $now < 0 || $now > PHP_INT_MAX - $this->ttlSeconds) {
             throw new \InvalidArgumentException('Invalid reservation request');
         }
         $this->expire($now);
@@ -43,6 +44,10 @@ final class BandwidthReservationBudget {
             throw new \InvalidArgumentException('Session is already reserved for a different request');
         }
 
+        foreach ($eligibleNodeIds as $id) if (!is_string($id) || $id === '' || strlen($id) > 128) {
+            throw new \InvalidArgumentException('Invalid eligible node');
+        }
+        if ($previous === null && count($this->pending) >= 10000) return null;
         $eligible = array_fill_keys($eligibleNodeIds, true);
         $candidates = [];
         $seen = [];
@@ -146,12 +151,12 @@ final class BandwidthReservationBudget {
     }
 
     private function validateSnapshot(array $n): void {
-        if (!is_string($n['id'] ?? null) || $n['id'] === '' ||
-            !is_bool($n['online'] ?? null) || !is_array($n['feeds'] ?? null)) {
+        if (!is_string($n['id'] ?? null) || $n['id'] === '' || strlen($n['id']) > 128 ||
+            !is_bool($n['online'] ?? null) || !is_array($n['feeds'] ?? null) || count($n['feeds']) > 2048) {
             throw new \InvalidArgumentException('Invalid node snapshot');
         }
         foreach (['uploadKbps', 'egressKbps', 'observedAt', 'connections', 'maxConnections'] as $key) {
-            if (!is_int($n[$key] ?? null) || $n[$key] < 0) {
+            if (!is_int($n[$key] ?? null) || $n[$key] < 0 || $n[$key] > 9000000000000) {
                 throw new \InvalidArgumentException('Invalid node value: ' . $key);
             }
         }
@@ -161,7 +166,7 @@ final class BandwidthReservationBudget {
             throw new \InvalidArgumentException('Invalid node capacity or CPU');
         }
         foreach ($n['feeds'] as $feed) {
-            if (!is_string($feed) || $feed === '') {
+            if (!is_string($feed) || $feed === '' || strlen($feed) > 128) {
                 throw new \InvalidArgumentException('Invalid feed identifier');
             }
         }

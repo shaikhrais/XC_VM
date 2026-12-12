@@ -4,6 +4,7 @@
 local op = ARGV[1]
 local p = cjson.decode(ARGV[2] or '{}')
 local now = tonumber(redis.call('TIME')[1])
+if redis.call('HLEN', KEYS[1]) > 10000 then return redis.error_reply('ERR isolated ledger capacity exceeded') end
 local rows = redis.call('HGETALL', KEYS[1])
 local pending = {}
 for i = 1, #rows, 2 do
@@ -68,7 +69,7 @@ if current then
     return cjson.encode({node=old.node,kbps=old.kbps,expires=old.expires})
 end
 if old then redis.call('HDEL', KEYS[1], p.session) end
-if not best then return 'null' end
+if not best or redis.call('HLEN', KEYS[1]) >= 10000 then return 'null' end
 local reservation = {node=best.node,feed=p.feed,kbps=p.kbps,expires=now+p.ttlSeconds}
 redis.call('HSET', KEYS[1], p.session, cjson.encode(reservation))
 return cjson.encode({node=reservation.node,kbps=reservation.kbps,expires=reservation.expires})

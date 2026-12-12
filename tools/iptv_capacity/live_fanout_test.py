@@ -237,8 +237,8 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--failover", action="store_true", help="also test local node process loss and explicit client reconnect")
     a = p.parse_args()
-    if not 3 <= a.seconds <= 30 or any(n < 1 or n > 500 for n in a.counts):
-        p.error("use 3–30 seconds and 1–500 local clients per test")
+    if not 3 <= a.seconds <= 60 or any(n < 1 or n > 500 for n in a.counts):
+        p.error("use 3–60 seconds and 1–500 local clients per test")
     processes = []
     results = []
     failure = None

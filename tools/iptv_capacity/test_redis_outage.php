@@ -6,6 +6,9 @@ use XcVm\Domain\Cluster\RedisBandwidthReservationBudget;
 if(getenv('IPTV_EXPLICIT_ISOLATED_REDIS_TEST')!=='1'||getenv('IPTV_TEST_REDIS_PORT')!=='16379')
  throw new RuntimeException('isolated CI Redis test not enabled');
 $redis=new Redis();$redis->connect('127.0.0.1',16379,2);
+$marker=getenv('IPTV_ISOLATED_REDIS_MARKER');
+if(!is_string($marker)||strlen($marker)<24||$redis->get('xcvm:ci:owned-redis')!==$marker)
+ throw new RuntimeException('not the disposable CI-owned Redis service');
 $b=new RedisBandwidthReservationBudget($redis,'outage-'.bin2hex(random_bytes(6)));
 $now=(int)$redis->time()[0];
 $n=[['id'=>'A','uploadKbps'=>1000000,'egressKbps'=>0,'observedAt'=>$now,

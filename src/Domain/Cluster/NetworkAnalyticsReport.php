@@ -10,7 +10,7 @@ namespace XcVm\Domain\Cluster;
 final class NetworkAnalyticsReport {
     public static function generate(array $nodes, array $samples, int $now,
                                     int $maxAge=30, int $usablePercent=80): array {
-        if ($now<0||$maxAge<1||$usablePercent<1||$usablePercent>100) throw new \InvalidArgumentException('Invalid report parameters');
+        if ($now<0||$maxAge<1||$usablePercent<1||$usablePercent>100||count($nodes)>128||count($samples)>100000) throw new \InvalidArgumentException('Invalid report parameters');
         $configured=[];
         foreach($nodes as $n) {
             if(!is_array($n)||!is_string($n['id']??null)||$n['id']===''||isset($configured[$n['id']])||

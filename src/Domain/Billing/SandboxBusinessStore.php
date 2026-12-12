@@ -76,10 +76,12 @@ SQL);
     }
 
     public function customerSummary(string $account,string $sub,int $now):array {
-        $this->requireOwner($account,$sub);
-        $summary=$this->rebuild($sub)->summary($sub,$now);
-        $summary['tickets']=$this->all('SELECT id,subject,status,created_at FROM sandbox_tickets WHERE subscription_id=? ORDER BY created_at,id',[$sub]);
-        return $summary;
+        return $this->transaction(function()use($account,$sub,$now):array{
+            $this->requireOwner($account,$sub);
+            $summary=$this->rebuild($sub)->summary($sub,$now);
+            $summary['tickets']=$this->all('SELECT id,subject,status,created_at FROM sandbox_tickets WHERE subscription_id=? ORDER BY created_at,id',[$sub]);
+            return $summary;
+        },false);
     }
 
     public function openTicket(string $account,string $sub,string $ticket,string $subject,string $message,int $now):void {
@@ -115,24 +117,26 @@ SQL);
         if(!$operatorAuthorized||$now<0)throw new \InvalidArgumentException('Operator permission required');
         foreach($estimatedCostsMinor as $currency=>$cost)if(!preg_match('/^[A-Z]{3}$/D',(string)$currency)||!is_int($cost)||$cost<0)
             throw new \InvalidArgumentException('Invalid estimated cost');
-        $totals=[];$active=0;$count=0;
-        foreach($this->all('SELECT id FROM sandbox_subscriptions ORDER BY id') as $row){
-            $s=$this->rebuild($row['id'])->summary($row['id'],$now);++$count;
-            if($s['status']==='active')++$active;
-            foreach($s['invoices'] as $i){
-                $k=$i['currency'];
-                if(!isset($totals[$k]))$totals[$k]=['collectedMinor'=>0,'refundsMinor'=>0,'invoiceCount'=>0];
-                $totals[$k]['collectedMinor']+=$i['amountMinor'];$totals[$k]['refundsMinor']+=$i['refundedMinor'];++$totals[$k]['invoiceCount'];
+        return $this->transaction(function()use($now,$estimatedCostsMinor):array{
+            $totals=[];$active=0;$count=0;
+            foreach($this->all('SELECT id FROM sandbox_subscriptions ORDER BY id') as $row){
+                $s=$this->rebuild($row['id'])->summary($row['id'],$now);++$count;
+                if($s['status']==='active')++$active;
+                foreach($s['invoices'] as $i){
+                    $k=$i['currency'];
+                    if(!isset($totals[$k]))$totals[$k]=['collectedMinor'=>0,'refundsMinor'=>0,'invoiceCount'=>0];
+                    $totals[$k]['collectedMinor']+=$i['amountMinor'];$totals[$k]['refundsMinor']+=$i['refundedMinor'];++$totals[$k]['invoiceCount'];
+                }
             }
-        }
-        foreach($totals as $currency=>&$r){
-            $r['netCashMinor']=$r['collectedMinor']-$r['refundsMinor'];
-            $r['estimatedCostMinor']=$estimatedCostsMinor[$currency]??null;
-            $r['estimatedContributionMinor']=$r['estimatedCostMinor']===null?null:$r['netCashMinor']-$r['estimatedCostMinor'];
-        }
-        unset($r);ksort($totals);
-        return ['mode'=>'sandbox','asOf'=>$now,'subscriptions'=>$count,'activeSubscriptions'=>$active,'currencies'=>$totals,
-            'scope'=>'lifetime recorded cash and refunds, estimated contribution not accounting profit'];
+            foreach($totals as $currency=>&$r){
+                $r['netCashMinor']=$r['collectedMinor']-$r['refundsMinor'];
+                $r['estimatedCostMinor']=$estimatedCostsMinor[$currency]??null;
+                $r['estimatedContributionMinor']=$r['estimatedCostMinor']===null?null:$r['netCashMinor']-$r['estimatedCostMinor'];
+            }
+            unset($r);ksort($totals);
+            return ['mode'=>'sandbox','asOf'=>$now,'subscriptions'=>$count,'activeSubscriptions'=>$active,'currencies'=>$totals,
+                'scope'=>'lifetime recorded cash and refunds, estimated contribution not accounting profit'];
+        },false);
     }
 
     private function claim(string $kind,string $id,string $sub):void {
@@ -162,8 +166,8 @@ SQL);
         if($this->one('SELECT id FROM sandbox_subscriptions WHERE id=? AND account_id=?',[$sub,$account])===null)
             throw new \InvalidArgumentException('Subscription unavailable');
     }
-    private function transaction(callable $fn):mixed {
-        $this->pdo->exec('BEGIN IMMEDIATE');
+    private function transaction(callable $fn,bool $write=true):mixed {
+        $this->pdo->exec($write?'BEGIN IMMEDIATE':'BEGIN');
         try{$r=$fn();$this->pdo->exec('COMMIT');return $r;}
         catch(\Throwable $e){$this->pdo->exec('ROLLBACK');throw $e;}
     }

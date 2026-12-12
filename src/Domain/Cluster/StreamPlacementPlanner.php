@@ -9,10 +9,10 @@ namespace XcVm\Domain\Cluster;
  */
 final class StreamPlacementPlanner {
     public static function plan(array $nodes, array $streams, int $usablePercent = 80): array {
-        if ($usablePercent < 1 || $usablePercent > 100) throw new \InvalidArgumentException('Invalid budget');
+        if ($usablePercent < 1 || $usablePercent > 100 || count($nodes)>128 || count($streams)>10000) throw new \InvalidArgumentException('Invalid budget');
         $load = [];
         foreach ($nodes as $n) {
-            if (!is_string($n['id'] ?? null) || $n['id'] === '' || isset($load[$n['id']]) ||
+            if (!is_array($n) || !is_string($n['id'] ?? null) || $n['id'] === '' || isset($load[$n['id']]) ||
                 !is_bool($n['online'] ?? null)) throw new \InvalidArgumentException('Invalid node');
             foreach (['uploadKbps','downloadKbps','egressKbps','ingressKbps'] as $k) {
                 if (!is_int($n[$k] ?? null) || $n[$k] < 0 || $n[$k] > 9000000000000) throw new \InvalidArgumentException('Invalid node rate');

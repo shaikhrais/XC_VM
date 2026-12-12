@@ -37,6 +37,7 @@ jobs:
           php tools/iptv_capacity/test_sandbox_business.php
           php tools/iptv_capacity/test_stripe_sandbox_adapter.php
           php tools/iptv_capacity/test_sandbox_recovery.php
+          php tools/iptv_capacity/test_security_boundaries.php
       - name: Redis concurrency, dependency outage and restart
         shell: bash
         run: |
@@ -55,6 +56,8 @@ jobs:
             return 1
           }
           start
+          export IPTV_ISOLATED_REDIS_MARKER="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+          redis-cli -h 127.0.0.1 -p "$IPTV_TEST_REDIS_PORT" SET xcvm:ci:owned-redis "$IPTV_ISOLATED_REDIS_MARKER" >/dev/null
           python3 -m unittest discover -s tools/iptv_capacity -v
           php tools/iptv_capacity/test_redis_adapter.php
           php tools/iptv_capacity/test_redis_outage.php
@@ -72,6 +75,10 @@ jobs:
           php "$RUNNER_TEMP/phase4-rollback/tools/iptv_capacity/test_sandbox_subscription.php"
           git worktree remove "$RUNNER_TEMP/phase4-rollback"
           echo 'PASS: previous checkpoint checked out and tested; main unchanged'
+      - name: Defensive extension structural review
+        run: |
+          python3 tools/iptv_capacity/security_review.py > "$RUNNER_TEMP/extension-security.json"
+          cat "$RUNNER_TEMP/extension-security.json"
       - name: Generate read-only release gate
         run: |
           python3 tools/iptv_capacity/release_gate.py tools/iptv_capacity/results > "$RUNNER_TEMP/ci-readiness.json"
@@ -79,7 +86,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: iptv-ci-readiness
-          path: ${{ runner.temp }}/ci-readiness.json
+          path: |
+            ${{ runner.temp }}/ci-readiness.json
+            ${{ runner.temp }}/extension-security.json
           retention-days: 14
   sustained-media:
     runs-on: ubuntu-24.04
@@ -103,6 +112,10 @@ jobs:
         run: |
           python3 tools/iptv_capacity/live_fanout_test.py --fanout-binary "$RUNNER_TEMP/xcvm-fanout-bin/xc_fanout" --upstream-checkout "$RUNNER_TEMP/xcvm-fanout-src" --counts 100 300 500 --seconds 30 --failover --output "$RUNNER_TEMP/phase5-live.json"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert len(r["results"])==3 and all(x["pass"] and len(x["process_telemetry"])==3 and all(n["samples"]>=2 for n in x["process_telemetry"]) for x in r["results"]) and r["failover"]["pass"]' "$RUNNER_TEMP/phase5-live.json"
+      - name: Extended 500-client 60-second media test
+        run: |
+          python3 tools/iptv_capacity/live_fanout_test.py --fanout-binary "$RUNNER_TEMP/xcvm-fanout-bin/xc_fanout" --upstream-checkout "$RUNNER_TEMP/xcvm-fanout-src" --counts 500 --seconds 60 --output "$RUNNER_TEMP/phase5-extended.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["duration_per_client_seconds"]==60 and r["results"][0]["pass"] and all(n["samples"]>=2 for n in r["results"][0]["process_telemetry"])' "$RUNNER_TEMP/phase5-extended.json"
       - name: Record results even on failure
         if: always()
         run: |
@@ -114,6 +127,8 @@ jobs:
         if: always()
         with:
           name: iptv-phase5-live-results
-          path: ${{ runner.temp }}/phase5-live.json
+          path: |
+            ${{ runner.temp }}/phase5-live.json
+            ${{ runner.temp }}/phase5-extended.json
           if-no-files-found: warn
           retention-days: 14

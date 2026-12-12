@@ -15,3 +15,7 @@ The consolidated validation pipeline checks all isolated modules, a real disposa
 The operator chose local/CI-only. A production release requires a provisioned, licensed XC_VM test MAIN and actual load balancers, legitimate channel rights, WAN/latency and long soak tests, full routing/authentication and dependency integration, real authorized payment-provider sandbox testing, production database backup recovery, independent security and access review, and explicit release approval. Prior passing source-model and standalone tests cannot establish these properties.
 
 CI artifacts contain synthetic test results only. Existing upstream files and licensing remain untouched.
+
+## Security hardening and extended media run
+
+The follow-up validation adds defensive input bounds, signature/event timestamp checks, transaction-consistent reads, a per-run disposable Redis ownership marker, 23 defensive boundary checks, an additive-source structural check, and a 60-second 500-client media stage. See [security review](iptv-phase5-security-review.md). No full upstream penetration test or CVE certification is claimed.

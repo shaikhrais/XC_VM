@@ -18,7 +18,7 @@ final class SandboxSubscriptionLedger {
     public function __construct(array $plans) {
         foreach($plans as $p){
             if(!self::id($p['id']??null)||isset($this->plans[$p['id']])||
-                !is_int($p['priceMinor']??null)||$p['priceMinor']<1||
+                !is_int($p['priceMinor']??null)||$p['priceMinor']<1||$p['priceMinor']>1000000000||
                 !is_string($p['currency']??null)||!preg_match('/^[A-Z]{3}$/D',$p['currency'])||
                 !is_int($p['durationSeconds']??null)||$p['durationSeconds']<1||$p['durationSeconds']>366*86400)
                 throw new \InvalidArgumentException('Invalid sandbox plan');
@@ -39,7 +39,7 @@ final class SandboxSubscriptionLedger {
     public function applyVerifiedSandboxEvent(array $e):bool {
         if(($e['mode']??null)!=='sandbox'||!self::id($e['eventId']??null)||
             !self::id($e['invoiceId']??null)||!self::id($e['subscriptionId']??null)||
-            !is_int($e['amountMinor']??null)||$e['amountMinor']<1||
+            !is_int($e['amountMinor']??null)||$e['amountMinor']<1||$e['amountMinor']>1000000000||
             !is_int($e['at']??null)||$e['at']<0||!is_string($e['currency']??null))
             throw new \InvalidArgumentException('Invalid sandbox event');
         // Allow only fields used by the domain model; do not retain raw webhook data.

@@ -17,7 +17,7 @@ final class RedisBandwidthReservationBudget {
         private readonly int $usablePercent = 80, private readonly int $maxAgeSeconds = 15,
         private readonly float $cpuLimit = 85.0, private readonly int $ttlSeconds = 15) {
         if (!preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $namespace) ||
-            $usablePercent < 1 || $usablePercent > 100 || $maxAgeSeconds < 1 ||
+            $usablePercent < 1 || $usablePercent > 100 || $maxAgeSeconds < 1 || $maxAgeSeconds > 3600 ||
             !is_finite($cpuLimit) || $cpuLimit <= 0 || $cpuLimit > 100 || $ttlSeconds < 1 || $ttlSeconds > 3600) {
             throw new \InvalidArgumentException('Invalid reservation parameters');
         }
@@ -28,13 +28,14 @@ final class RedisBandwidthReservationBudget {
     }
 
     public function reserve(string $session, string $feed, int $kbps, array $nodes, array $eligible): ?array {
-        if ($session === '' || $feed === '' || $kbps < 1 || $kbps > 1000000000) {
+        if ($session === '' || strlen($session) > 128 || $feed === '' || strlen($feed) > 128 ||
+            count($nodes) > 128 || count($eligible) > 128 || $kbps < 1 || $kbps > 1000000000) {
             throw new \InvalidArgumentException('Invalid reservation request');
         }
         $seen = [];
         foreach ($nodes as $n) {
-            if (!is_array($n) || !is_string($n['id'] ?? null) || $n['id'] === '' ||
-                isset($seen[$n['id']]) || !is_bool($n['online'] ?? null) || !is_array($n['feeds'] ?? null)) {
+            if (!is_array($n) || !is_string($n['id'] ?? null) || $n['id'] === '' || strlen($n['id']) > 128 ||
+                isset($seen[$n['id']]) || !is_bool($n['online'] ?? null) || !is_array($n['feeds'] ?? null) || count($n['feeds']) > 2048) {
                 throw new \InvalidArgumentException('Invalid or duplicate node');
             }
             $seen[$n['id']] = true;
@@ -48,9 +49,9 @@ final class RedisBandwidthReservationBudget {
                 !is_finite((float)$cpu) || $cpu < 0 || $cpu > 100) {
                 throw new \InvalidArgumentException('Invalid node capacity or CPU');
             }
-            foreach ($n['feeds'] as $f) if (!is_string($f) || $f === '') throw new \InvalidArgumentException('Invalid feed');
+            foreach ($n['feeds'] as $f) if (!is_string($f) || $f === '' || strlen($f) > 128) throw new \InvalidArgumentException('Invalid feed');
         }
-        foreach ($eligible as $id) if (!is_string($id) || $id === '') throw new \InvalidArgumentException('Invalid eligible node');
+        foreach ($eligible as $id) if (!is_string($id) || $id === '' || strlen($id) > 128) throw new \InvalidArgumentException('Invalid eligible node');
         $nodes = array_map(static function(array $n): array { $n['feeds'] = array_values($n['feeds']); return $n; }, array_values($nodes));
         $r = $this->execute('reserve', [
             'session'=>$session, 'feed'=>$feed, 'kbps'=>$kbps, 'nodes'=>$nodes,
@@ -62,7 +63,7 @@ final class RedisBandwidthReservationBudget {
     }
 
     public function release(string $session): bool {
-        if ($session === '') throw new \InvalidArgumentException('Invalid session');
+        if ($session === '' || strlen($session) > 128) throw new \InvalidArgumentException('Invalid session');
         return $this->execute('release', ['session'=>$session]) === true;
     }
 

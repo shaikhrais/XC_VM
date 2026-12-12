@@ -14,7 +14,7 @@ final class PrometheusMetricsAdapter {
     ];
 
     public static function parse(string $text, array $nodeIds, int $at): array {
-        if($at<0||strlen($text)>4*1024*1024) throw new \InvalidArgumentException('Invalid metrics collection');
+        if($at<0||strlen($text)>4*1024*1024||count($nodeIds)>128) throw new \InvalidArgumentException('Invalid metrics collection');
         $allowed=[];
         foreach($nodeIds as $id) {
             if(!is_string($id)||$id==='') throw new \InvalidArgumentException('Invalid node ID');
