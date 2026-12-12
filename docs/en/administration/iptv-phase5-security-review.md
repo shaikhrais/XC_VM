@@ -16,3 +16,9 @@ Scope: the newly added, isolated IPTV extension files in this fork; not the exis
 Run the existing PHP and Python suites, the 23 additional defensive boundary checks, the structural check of the additive source diff, real disposable Redis and recovery tests, and sustained fanout media tests. The structural check is a limited automated consistency check, not a dependency CVE database scanner.
 
 Full upstream review, independently verified dependencies, production authentication/authorization, privacy review, secure configuration, activated multi-host staging, WAN/soak tests, real provider sandbox tests and a production backup drill are separate release gates.
+
+## Verified results
+
+[Hardened CI run 48922939280](https://github.com/shaikhrais/XC_VM/actions/runs/48922939280): all 23 defensive boundary checks passed; structural review completed with zero findings in its stated ruleset (65 added files, 13 runtime extension files, eight CI workflows).
+
+[Separate public lockfile audit run 48923088461](https://github.com/shaikhrais/XC_VM/actions/runs/48923088461): Composer runtime lockfile reported zero advisories and zero abandoned packages, npm E2E test lockfile reported zero vulnerabilities. The audit branch used the same unchanged upstream lockfiles. No general upstream/proprietary security certification is claimed.

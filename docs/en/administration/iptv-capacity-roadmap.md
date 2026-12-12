@@ -74,14 +74,19 @@ Gate: sandbox transaction tests, privacy and account permission checks; do not a
 
 ## Phase 5 — release validation
 
-- [x] Prepare defensive security hardening and additional 60-second 500-client stage; follow-up CI verification required.
+- [x] Prepare defensive security hardening and additional 60-second 500-client stage; follow-up CI passed (run 48922939280).
 
 - [x] Prepare consolidated CI regression, Redis dependency outage, SQLite restore, source rollback test, 30-second standalone load and process telemetry; first release CI passed (run 48922086318).
 
-- [ ] Load test with controlled media at 100/300/500 simultaneous viewers.
-- [ ] Exercise node loss, dependency outages, rollback and recovery.
-- [ ] Confirm actual upload, CPU/RAM and source capacity.
-- [ ] Review security, access controls, content rights and licensing.
-- [ ] Document results, rollback commands, operator runbook and release criteria.
+- [x] CI-only standalone load tests: 100/300/500 for 30 seconds and 500 for 60 seconds, all passed.
+- [ ] Full XC_VM multi-host load and soak testing with representative WAN.
+- [x] Standalone node-loss reconnect, real disposable Redis outage/restart, SQLite backup and source checkpoint rollback all passed.
+- [ ] Full activated cluster and production data recovery drill.
+- [x] Sampled daemon CPU/RSS and loopback payload rates in CI (not WAN).
+- [ ] Confirm actual WAN upload, host CPU/RAM and authorized source capacity.
+- [x] Defensive extension boundary tests, structural review and public lockfile audit passed.
+- [ ] Independent full upstream, proprietary core, production access and rights review.
+- [x] Final CI release report, rollback checkpoints, and evidence manifest.
+- [ ] Production operator runbook and approved release criteria.
 
 No production deployment is authorized by development/test commits. Retain checkpoints before each phase and do not merge or deploy unvalidated runtime changes.

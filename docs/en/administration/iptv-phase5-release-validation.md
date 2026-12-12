@@ -19,3 +19,7 @@ CI artifacts contain synthetic test results only. Existing upstream files and li
 ## Security hardening and extended media run
 
 The follow-up validation adds defensive input bounds, signature/event timestamp checks, transaction-consistent reads, a per-run disposable Redis ownership marker, 23 defensive boundary checks, an additive-source structural check, and a 60-second 500-client media stage. See [security review](iptv-phase5-security-review.md). No full upstream penetration test or CVE certification is claimed.
+
+## Verified final CI
+
+[Run 48922939280](https://github.com/shaikhrais/XC_VM/actions/runs/48922939280): both jobs passed, including 30-second 100/300/500-client stages, a 60-second 500-client stage, controlled node process loss and reconnect, dependency outage/restart, 8 SQLite recovery checks, rollback check, and security review. See [final release report](iptv-final-release-report.md) and [versioned CI evidence](iptv-phase5-ci-evidence.json). Production readiness remains false.
