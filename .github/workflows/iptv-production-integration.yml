@@ -1,0 +1,65 @@
+name: IPTV production integration - guarded native operations module
+on:
+  push:
+    branches: [development/production-integration]
+    paths:
+      - 'src/Modules/iptv-operations_*/**'
+      - 'tests/Unit/IptvOperationsIntegrationTest.php'
+      - '.github/workflows/iptv-production-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: xcvm-integration-test
+        ports:
+          - 3306:3306
+        options: >-
+          --tmpfs /var/lib/mysql
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      XCVM_TEST_DB_DSN: mysql:host=127.0.0.1;port=3306
+      XCVM_TEST_DB_USER: root
+      XCVM_TEST_DB_PASS: xcvm-integration-test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.3'
+          coverage: none
+          extensions: pdo_mysql, pdo_sqlite, redis, igbinary, mbstring, dom, xml, xmlwriter
+      - name: Verify module and tests parse
+        run: |
+          find src/Modules -path '*iptv-operations_*' -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          php -l tests/Unit/IptvOperationsIntegrationTest.php
+      - name: Native module, middleware permission, and metrics integration tests
+        run: |
+          php tests/phpunit.phar -c tests/phpunit.xml.dist --filter 'IptvOperationsIntegrationTest|ModuleLoaderBootTest|MetricsEndpointTest|AuthorizationTest'
+      - name: Isolated extension regression tests
+        run: |
+          php tools/iptv_capacity/test_network_analytics.php
+          php tools/iptv_capacity/test_operations_insights.php
+          php tools/iptv_capacity/test_security_boundaries.php
+          python3 -m unittest discover -s tools/iptv_capacity -v
+      - name: Package disabled-by-default module for review
+        run: |
+          mkdir -p "$RUNNER_TEMP/iptv-module"
+          module_dir="$(find src/Modules -maxdepth 1 -type d -name 'iptv-operations_*' -print -quit)"
+          test -n "$module_dir"
+          tar -czf "$RUNNER_TEMP/iptv-module/iptv-operations-module.tar.gz" -C "$module_dir" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: iptv-operations-module-review
+          path: ${{ runner.temp }}/iptv-module/
+          retention-days: 14

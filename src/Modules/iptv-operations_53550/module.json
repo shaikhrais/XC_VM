@@ -1,0 +1,14 @@
+{
+  "name": "iptv-operations",
+  "title": "IPTV Operations",
+  "hash_id": "5355023338586161de289ba4a296b939",
+  "description": "Opt-in read-only aggregate network operations report",
+  "version": "1.0.0",
+  "requires_core": ">=2.7.0",
+  "environment": "main",
+  "priority": 0,
+  "dependencies": [],
+  "optional_dependencies": [],
+  "has_navbar": true,
+  "has_settings": false
+}
