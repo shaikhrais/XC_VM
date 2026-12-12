@@ -38,15 +38,20 @@ Gate: unit tests, integration tests with controlled media, and rollback demonstr
 
 ## Phase 3 — operations and quality
 
-- [x] Prepare offline Prometheus adapter, forecasts, aggregate QoE/cost/retention and responsive dashboard export (CI verification required).
+- [x] Prepare offline Prometheus adapter, forecasts, aggregate QoE/cost/retention and responsive dashboard export (18 checks and export validation passed, run 48920883368).
 
 - [x] Implement the initial read-only network analytics report and CLI; 17 analytics checks and sample report CI passed (run 48919507230).
 
-- [ ] Peak-hour utilization reports and forecast using measured concurrency.
-- [ ] Shared-feed efficiency, per-node ingress/egress and channel quality indicators.
-- [ ] Buffering and playback quality reporting with privacy-preserving diagnostics.
-- [ ] Server cost analytics, capacity forecasting, and controlled provisioning.
-- [ ] Operator dashboard and mobile-friendly administration.
+- [x] Offline historical utilization and same-hour demand forecasting model.
+- [ ] Connect measured concurrency and validate forecasts with live history.
+- [x] Offline aggregate per-node ingress/egress and estimated shared-feed efficiency report.
+- [ ] Connect production metrics and channel quality sources.
+- [x] Offline aggregate start-failure and buffering ratios with sample-size warning threshold.
+- [ ] Ingest real privacy-preserving player QoE counters.
+- [x] Offline network payload-cost estimate and capacity shortfall advisory.
+- [ ] Validate actual infrastructure cost and approved provisioning.
+- [x] Standalone responsive read-only operational dashboard export.
+- [ ] Wire secure operator dashboard into existing XC_VM admin UI after full integration tests.
 
 Gate: test alerts, false-positive handling, metric retention and dashboard correctness.
 

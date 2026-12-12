@@ -1,0 +1,19 @@
+{
+  "run_id": 48920883368,
+  "job_id": 150459513368,
+  "commit": "1289dc2b5df9d01e984d6500115715c5209d2d04",
+  "conclusion": "success",
+  "operations_checks": 18,
+  "dashboard_validation": "pass",
+  "artifact_id": 16592229757,
+  "artifact_name": "iptv-admin-dashboard-preview",
+  "artifact_sha256": "ee5fe3d5a1dcf5ac96ca2fdf254c6763d8666191d2a0715b58e9eab819703d5d",
+  "regressions": {
+    "analytics_checks": 17,
+    "phase2_php_budget_checks": 26,
+    "phase2_php_operations_checks": 23,
+    "python_offline": 17,
+    "redis_tests_skipped": 5
+  },
+  "scope": "read-only supplied synthetic aggregate data; no live admin integration or production provisioning"
+}

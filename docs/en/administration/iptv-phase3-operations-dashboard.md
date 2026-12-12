@@ -19,3 +19,9 @@ python3 tools/iptv_capacity/test_dashboard_output.py dashboard.html
 ```
 
 The CI workflow uploads the generated synthetic-data preview as an artifact. The fixture is illustrative; no pricing or actual demand claim is made. A production metrics ingestion service, retention storage, dashboard authorization, visualization usability testing, and real QoE sources remain required before live use.
+
+## Verified CI
+
+[Run 48920883368](https://github.com/shaikhrais/XC_VM/actions/runs/48920883368) passed all 18 operational insights checks, dashboard export validation, 17 analytics checks, 26 bandwidth checks, 23 operations policy checks and 17 offline Python regressions. The 5 Redis tests were skipped here; they passed in the Phase 2 Redis job.
+
+[Download the synthetic-data dashboard ZIP](https://github.com/shaikhrais/XC_VM/actions/runs/48920883368/artifacts/16592229757). Generated preview artifact retained for 14 days. Source and fixture remain in GitHub to reproduce it.
