@@ -43,13 +43,13 @@ try {
  invalid(fn()=>record($s,event(['eventId'=>'e-cross','subscriptionId'=>'sub2'])),'cross-account invoice reuse rejected transactionally');
  check($s->customerSummary('line-200','sub2',NOW)['status']==='pending','failed transaction leaves other account pending');
  check($s->customerSummary('line-100','sub1',NOW)['status']==='active','reopened native database read');
- $r=NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100),NOW);
+ $r=\XcVm\Domain\Billing\NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100),NOW);
  check(count($r['subscriptions'])===1&&$r['subscriptions'][0]['id']==='sub1','native local line mapping scopes portal');
  check(!str_contains(json_encode($r,JSON_THROW_ON_ERROR),'not-retained'),'native credentials not copied into portal view model');
- check(NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100,['is_external_xc'=>true]),NOW)===null,'external player session denied');
- check(NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100,['enabled'=>0]),NOW)===null,'disabled native line denied');
- check(NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100,['exp_date'=>NOW]),NOW)===null,'expired native line denied');
- check(NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(999),NOW)['subscriptions']===[],'unlinked native line sees no other records');
+ check(\XcVm\Domain\Billing\NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100,['is_external_xc'=>true]),NOW)===null,'external player session denied');
+ check(\XcVm\Domain\Billing\NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100,['enabled'=>0]),NOW)===null,'disabled native line denied');
+ check(\XcVm\Domain\Billing\NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(100,['exp_date'=>NOW]),NOW)===null,'expired native line denied');
+ check(\XcVm\Domain\Billing\NativeBillingPortalReadModel::forVerifiedLocalLine($s,line(999),NOW)['subscriptions']===[],'unlinked native line sees no other records');
  $s->openTicket('line-100','sub1','ticket','Test issue','Synthetic message',NOW);
  $s->setTicketStatus('ticket','resolved',true);$s->setTicketStatus('ticket','resolved',true);
  check($s->customerSummary('line-100','sub1',NOW)['tickets'][0]['status']==='resolved','repeat ticket status update idempotent');
