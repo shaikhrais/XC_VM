@@ -27,3 +27,7 @@ To finish I4/I5, provide an approved isolated Linux MAIN and LB/proxy topology (
 ## I1 validation
 
 [Run 48924058332](https://github.com/shaikhrais/XC_VM/actions/runs/48924058332): native PHPUnit 36 tests/89 assertions passed, 17 analytics + 18 operations + 23 defensive checks passed, and 19 offline Python tests passed (five real-Redis tests skipped in this particular suite). [Review module archive](https://github.com/shaikhrais/XC_VM/actions/runs/48924058332/artifacts/16594589470). No installation or live deployment.
+
+## I2 and I3 validation
+
+[I2 MariaDB run 48924607011](https://github.com/shaikhrais/XC_VM/actions/runs/48924607011): 20 MariaDB/native account scope checks, 16-process duplicate event test, and previous regressions passed. [I3 native routing run 48924926487](https://github.com/shaikhrais/XC_VM/actions/runs/48924926487): 15 actual native-routing/Redis staging checks, 9 native PHPUnit tests/49 assertions, and all 24 Python tests including real Redis passed. The native route remains authoritative; no live admission change.

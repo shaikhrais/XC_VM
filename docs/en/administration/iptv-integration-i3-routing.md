@@ -7,3 +7,7 @@ An explicitly enabled staging process (`XCVM_IPTV_ROUTING_SHADOW=1`) samples nat
 The staging reservation bridge is separate (`XCVM_IPTV_RESERVATION_STAGING=1`, off by default), and only accepts a server already selected and eligible in the trusted native context; it cannot select another server or grant access. Confirmed handoff releases the test reservation; unconfirmed state keeps it until expiration. It is not connected to live token admission or production accounting.
 
 CI calls the existing native origin and proxy selectors against fixture caches, compares return values with shadow off/on, verifies aggregate counters and expiry using real disposable Redis, and tests the selected-node reservation bridge. It also reruns the existing native route and Redis contention suites. Full authenticated cluster token lifecycle, atomic production reconciliation, actual multi-host reconnect, and routing performance under real load remain I4 gates. No live change or deployment.
+
+## Verified CI
+
+[Run 48924926487](https://github.com/shaikhrais/XC_VM/actions/runs/48924926487): 15 native routing and real Redis staging checks, 9 native PHPUnit tests/49 assertions, all 24 Python tests (including Redis tests) and the PHP Redis adapter passed.

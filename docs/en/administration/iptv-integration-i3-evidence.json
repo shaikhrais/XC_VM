@@ -1,0 +1,11 @@
+{
+  "commit": "1338eb394991a6ca593b0fde8c919eea9f99376e",
+  "run_id": 48924926487,
+  "job_id": 150472973659,
+  "conclusion": "success",
+  "native_routing_redis_checks": 15,
+  "native_phpunit_tests": 9,
+  "assertions": 49,
+  "python_tests": 24,
+  "scope": "native selection equivalence, sample counters and selected-node staging reservation on disposable Redis; no live routing or authenticated full cluster"
+}
