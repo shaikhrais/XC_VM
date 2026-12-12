@@ -18,6 +18,8 @@ See `docs/en/administration/iptv-staging-live-testing.md` for the live-test gate
 
 ## Phase 2 — network controls
 
+- [x] Prepare isolated Redis, placement, recovery and channel-rights components, plus live media process-loss test; dedicated CI validation required.
+
 - [x] Implement isolated PHP bandwidth-reservation dry-run model (26 PHP checks and 17 regression tests passed in CI; live integration remains gated).
 
 - [ ] Integrate bandwidth reservations with existing routing, cluster admission and connection tracking; prevent double counting and release on disconnect or expiry.

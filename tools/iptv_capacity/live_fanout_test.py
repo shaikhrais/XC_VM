@@ -120,6 +120,71 @@ async def run_load(nodes, count, duration, temp):
             "pass": len(good) == count and decode_ok and connections == alloc}
 
 
+async def wait_connections(nodes, expected, seconds=6):
+    deadline = time.monotonic() + seconds
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            last = [len(json.loads(await asyncio.to_thread(curl, n / "ctl.sock", "/connections")))
+                    for n in nodes]
+            if last == expected:
+                return last
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        await asyncio.sleep(.2)
+    raise RuntimeError(f"expected connections {expected}, got {last}")
+
+
+async def run_failover(nodes, primary_proc, temp):
+    """Local 200-client case: lose node A and explicitly reconnect 120 viewers.
+
+    Manual allocation models the safe surviving capacity (100+100). This does
+    not test automatic XC_VM authorization, router redirects or WAN failover.
+    """
+    tasks_primary = [asyncio.create_task(viewer(nodes[0] / "http.sock", 15)) for _ in range(120)]
+    tasks_survive = [asyncio.create_task(viewer(node / "http.sock", 15))
+                     for node in nodes[1:] for _ in range(40)]
+    replacements = []
+    try:
+        baseline = await wait_connections(nodes, [120, 40, 40])
+        primary_proc.terminate()
+        try:
+            await asyncio.to_thread(primary_proc.wait, 5)
+        except subprocess.TimeoutExpired:
+            primary_proc.kill()
+            await asyncio.to_thread(primary_proc.wait)
+        dropped = await asyncio.gather(*tasks_primary, return_exceptions=True)
+        replacements = [asyncio.create_task(viewer(node / "http.sock", 8, capture=(i == 0 and j == 0)))
+                        for i, node in enumerate(nodes[1:]) for j in range(60)]
+        observed = await wait_connections(nodes[1:], [100, 100])
+        reconnected = await asyncio.gather(*replacements, return_exceptions=True)
+        surviving = await asyncio.gather(*tasks_survive, return_exceptions=True)
+        good = [v for v in reconnected if not isinstance(v, BaseException)]
+        sample = next((v[1] for v in good if v[1]), b"")
+        decode_ok = False
+        if sample:
+            capture = temp / "failover-capture.ts"
+            capture.write_bytes(sample)
+            frames = subprocess.run(["ffmpeg", "-v", "error", "-i", str(capture), "-map", "0:v:0",
+                                     "-vf", "fps=2", "-f", "framemd5", "-"],
+                                    capture_output=True, text=True, timeout=30)
+            hashes = {line.split(",")[-1].strip() for line in frames.stdout.splitlines()
+                      if line and not line.startswith("#")}
+            decode_ok = frames.returncode == 0 and len(hashes) >= 2
+        lost = sum(isinstance(v, BaseException) for v in dropped)
+        intact = sum(not isinstance(v, BaseException) for v in surviving)
+        return {"baseline_connections": baseline, "failed_node": "hamilton",
+                "disconnected": lost, "reconnected": len(good), "survivors_uninterrupted": intact,
+                "surviving_connections": observed, "sample_decodes_and_moves": decode_ok,
+                "pass": lost == 120 and len(good) == 120 and intact == 80 and observed == [100, 100] and decode_ok}
+    finally:
+        all_tasks = tasks_primary + tasks_survive + replacements
+        for task in all_tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*all_tasks, return_exceptions=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--fanout-binary", required=True, type=Path)
@@ -127,12 +192,14 @@ def main():
     p.add_argument("--counts", nargs="+", type=int, default=[100, 300, 500])
     p.add_argument("--seconds", type=float, default=6)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--failover", action="store_true", help="also test local node process loss and explicit client reconnect")
     a = p.parse_args()
     if not 3 <= a.seconds <= 30 or any(n < 1 or n > 500 for n in a.counts):
         p.error("use 3–30 seconds and 1–500 local clients per test")
     processes = []
     results = []
     failure = None
+    failover_result = None
     with tempfile.TemporaryDirectory(prefix="xcf-") as directory:
         temp = Path(directory)
         try:
@@ -167,6 +234,11 @@ def main():
                 result = asyncio.run(run_load(nodes, count, a.seconds, temp))
                 results.append(result)
                 print(json.dumps(result), flush=True)
+            if a.failover:
+                # Wait for completed viewers to leave the connection registry.
+                asyncio.run(wait_connections(nodes, [0, 0, 0]))
+                failover_result = asyncio.run(run_failover(nodes, processes[1], temp))
+                print(json.dumps({"failover": failover_result}), flush=True)
         except Exception as exc:
             failure = f"{type(exc).__name__}: {exc}"
             print(f"BLOCKED/FAILED: {failure}", flush=True)
@@ -174,7 +246,8 @@ def main():
                 print(f"{log.name}: {log.read_text(errors='replace')[-1500:]}", flush=True)
         finally:
             for proc in reversed(processes):
-                proc.terminate()
+                if proc.poll() is None:
+                    proc.terminate()
             for proc in reversed(processes):
                 try:
                     proc.wait(timeout=5)
@@ -183,8 +256,8 @@ def main():
                     proc.wait()
             a.output.write_text(json.dumps({"scope": "local standalone fanout, not full XC_VM cluster",
                                             "duration_per_client_seconds": a.seconds,
-                                            "setup_error": failure, "results": results}, indent=2) + "\n")
-    return 0 if failure is None and len(results) == len(a.counts) and all(r["pass"] for r in results) else 1
+                                            "setup_error": failure, "results": results, "failover": failover_result}, indent=2) + "\n")
+    return 0 if failure is None and len(results) == len(a.counts) and all(r["pass"] for r in results) and (not a.failover or (failover_result and failover_result["pass"])) else 1
 
 
 if __name__ == "__main__":
