@@ -1,0 +1,36 @@
+name: IPTV Phase 3 - network analytics
+on:
+  push:
+    branches: [development/phase-3]
+    paths:
+      - 'src/Domain/Cluster/NetworkAnalyticsReport.php'
+      - 'tools/iptv_capacity/**'
+      - '.github/workflows/iptv-phase3-analytics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analytics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: PHP syntax and analytics tests
+        run: |
+          command -v php >/dev/null || { sudo apt-get update && sudo apt-get install -y php-cli; }
+          php -l src/Domain/Cluster/NetworkAnalyticsReport.php
+          php -l tools/iptv_capacity/network_analytics_cli.php
+          php -l tools/iptv_capacity/test_network_analytics.php
+          php tools/iptv_capacity/test_network_analytics.php
+      - name: Generate sample dashboard report
+        run: |
+          php tools/iptv_capacity/network_analytics_cli.php tools/iptv_capacity/fixtures/network_analytics_demo.json > "$RUNNER_TEMP/analytics.json"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["current"]["viewers"]==250 and r["current"]["egressKbps"]==2000000 and r["current"]["safeBudgetKbps"]==4000000' "$RUNNER_TEMP/analytics.json"
+          cat "$RUNNER_TEMP/analytics.json"
+      - name: Previous phase regression tests (offline)
+        run: |
+          php tools/iptv_capacity/test_bandwidth_reservation.php
+          php tools/iptv_capacity/test_phase2_operations.php
+          python3 -m unittest discover -s tools/iptv_capacity -v

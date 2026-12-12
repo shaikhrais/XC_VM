@@ -38,6 +38,8 @@ Gate: unit tests, integration tests with controlled media, and rollback demonstr
 
 ## Phase 3 — operations and quality
 
+- [x] Implement the initial read-only network analytics report and CLI; CI verification required.
+
 - [ ] Peak-hour utilization reports and forecast using measured concurrency.
 - [ ] Shared-feed efficiency, per-node ingress/egress and channel quality indicators.
 - [ ] Buffering and playback quality reporting with privacy-preserving diagnostics.

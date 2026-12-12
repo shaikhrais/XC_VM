@@ -1,0 +1,17 @@
+{
+  "now": 105,
+  "usablePercent": 80,
+  "nodes": [
+    {"id":"Hamilton","uploadKbps":3000000},
+    {"id":"Toronto","uploadKbps":1000000},
+    {"id":"Cloud","uploadKbps":1000000}
+  ],
+  "samples": [
+    {"node":"Hamilton","at":80,"online":true,"egressKbps":800000,"ingressKbps":8000,"viewers":100,"feeds":1,"unsharedIngressEstimateKbps":800000},
+    {"node":"Toronto","at":80,"online":true,"egressKbps":400000,"ingressKbps":8000,"viewers":50,"feeds":1,"unsharedIngressEstimateKbps":400000},
+    {"node":"Cloud","at":80,"online":true,"egressKbps":400000,"ingressKbps":8000,"viewers":50,"feeds":1,"unsharedIngressEstimateKbps":400000},
+    {"node":"Hamilton","at":100,"online":true,"egressKbps":1200000,"ingressKbps":8000,"viewers":150,"feeds":1,"unsharedIngressEstimateKbps":1200000},
+    {"node":"Toronto","at":100,"online":true,"egressKbps":480000,"ingressKbps":8000,"viewers":60,"feeds":1,"unsharedIngressEstimateKbps":480000},
+    {"node":"Cloud","at":100,"online":true,"egressKbps":320000,"ingressKbps":8000,"viewers":40,"feeds":1,"unsharedIngressEstimateKbps":320000}
+  ]
+}
