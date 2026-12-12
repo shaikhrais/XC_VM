@@ -1,0 +1,16 @@
+{
+  "commit": "d6784d5df57ecd9c9f2783e9c0907e27724d897f",
+  "run_id": 48924058332,
+  "job_id": 150470084165,
+  "conclusion": "success",
+  "phpunit_tests": 36,
+  "assertions": 89,
+  "artifact": [
+    {
+      "name": "iptv-operations-module-review",
+      "id": 16594589470,
+      "digest": "sha256:2661a14976efe571d0cddc4f090f1c955f8e38e76a1973fdd008d0f80d9a4437"
+    }
+  ],
+  "scope": "actual native module/router permission registration and metric-format tests on disposable MariaDB; no full panel or deployment"
+}

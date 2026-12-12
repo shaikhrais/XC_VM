@@ -23,3 +23,7 @@ The upstream repository normally ignores module directories, so the checked-in m
 ## Required external staging inputs
 
 To finish I4/I5, provide an approved isolated Linux MAIN and LB/proxy topology (or explicitly approve using a disposable staging provider), legitimate cluster activation, allowed synthetic sources, declared actual upload limits, and approved Stripe sandbox credentials. Do not put production credentials or actual customer data in GitHub. If inputs remain unavailable, work is limited to local/CI integration and release readiness stays false.
+
+## I1 validation
+
+[Run 48924058332](https://github.com/shaikhrais/XC_VM/actions/runs/48924058332): native PHPUnit 36 tests/89 assertions passed, 17 analytics + 18 operations + 23 defensive checks passed, and 19 offline Python tests passed (five real-Redis tests skipped in this particular suite). [Review module archive](https://github.com/shaikhrais/XC_VM/actions/runs/48924058332/artifacts/16594589470). No installation or live deployment.
